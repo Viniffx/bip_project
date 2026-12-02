@@ -20,6 +20,9 @@ public class PlayerMovement : MonoBehaviour
     private InputAction moveAction;
     private InputAction jumpAction;
     private float verticalVelocity;
+    private Vector3 movementDirection;
+    private float targetYaw;
+    private bool hasTargetYaw;
 
     private void Awake()
     {
@@ -78,19 +81,16 @@ public class PlayerMovement : MonoBehaviour
         float deltaTime = Time.deltaTime;
         Vector2 input = moveAction != null ? moveAction.ReadValue<Vector2>() : Vector2.zero;
         float cameraYaw = cam != null ? cam.transform.eulerAngles.y : 0f;
-        Vector3 moveDirection = Quaternion.Euler(0f, cameraYaw, 0f) *
-                                new Vector3(input.x, 0f, input.y);
+        movementDirection = Quaternion.Euler(0f, cameraYaw, 0f) *
+                            new Vector3(input.x, 0f, input.y);
 
-        if (moveDirection.sqrMagnitude > 1f)
-            moveDirection.Normalize();
+        if (movementDirection.sqrMagnitude > 1f)
+            movementDirection.Normalize();
 
-        if (moveDirection.sqrMagnitude > 0.001f)
+        if (movementDirection.sqrMagnitude > 0.001f)
         {
-            Quaternion targetRotation = Quaternion.LookRotation(moveDirection, Vector3.up);
-            transform.rotation = Quaternion.RotateTowards(
-                transform.rotation,
-                targetRotation,
-                RotationSpeed * deltaTime);
+            targetYaw = Quaternion.LookRotation(movementDirection, Vector3.up).eulerAngles.y;
+            hasTargetYaw = true;
         }
 
         if (animator != null)
@@ -106,7 +106,20 @@ public class PlayerMovement : MonoBehaviour
         }
 
         verticalVelocity += gravity * deltaTime;
-        Vector3 velocity = moveDirection * speed + Vector3.up * verticalVelocity;
+        Vector3 velocity = movementDirection * speed + Vector3.up * verticalVelocity;
         characterController.Move(velocity * deltaTime);
+    }
+
+    private void LateUpdate()
+    {
+        if (!hasTargetYaw)
+            return;
+
+        Vector3 angles = transform.eulerAngles;
+        float yaw = Mathf.MoveTowardsAngle(
+            angles.y,
+            targetYaw,
+            RotationSpeed * Time.deltaTime);
+        transform.rotation = Quaternion.Euler(angles.x, yaw, angles.z);
     }
 }

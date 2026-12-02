@@ -9,7 +9,7 @@ using TMPro;
 
 public static class Aula2Setup
 {
-    [MenuItem("bip_project/Aula 2/Restaurar Câmera Principal")]
+    [MenuItem("bip_project/Aula 3/Restaurar Câmera Principal")]
     private static void RestaurarCameraPrincipal()
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode)
@@ -96,7 +96,7 @@ public static class Aula2Setup
             "OK");
     }
 
-    [MenuItem("bip_project/Aula 2/Restaurar Câmera Principal", true)]
+    [MenuItem("bip_project/Aula 3/Restaurar Câmera Principal", true)]
     private static bool PodeRestaurarCameraPrincipal()
     {
         return !EditorApplication.isPlayingOrWillChangePlaymode;
