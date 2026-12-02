@@ -9,6 +9,99 @@ using TMPro;
 
 public static class Aula2Setup
 {
+    [MenuItem("bip_project/Aula 2/Restaurar Câmera Principal")]
+    private static void RestaurarCameraPrincipal()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode)
+        {
+            EditorUtility.DisplayDialog(
+                "Câmera Principal",
+                "Saia do Play Mode antes de restaurar a câmera.",
+                "OK");
+            return;
+        }
+
+        GameObject player = GameObject.FindWithTag("Player");
+        if (player == null)
+        {
+            EditorUtility.DisplayDialog(
+                "Câmera Principal",
+                "Nenhum Bip ativo com a tag Player foi encontrado na cena.",
+                "OK");
+            return;
+        }
+
+        Camera camera = Camera.main;
+        GameObject cameraObject = camera != null
+            ? camera.gameObject
+            : GameObject.Find("Main Camera");
+        bool createdCameraObject = cameraObject == null;
+        if (createdCameraObject)
+        {
+            cameraObject = new GameObject("Main Camera");
+            Undo.RegisterCreatedObjectUndo(cameraObject, "Restaurar Câmera Principal");
+        }
+
+        Undo.RecordObject(cameraObject, "Definir Câmera Principal");
+        cameraObject.name = "Main Camera";
+        cameraObject.tag = "MainCamera";
+        camera = cameraObject.GetComponent<Camera>();
+        if (camera == null)
+            camera = Undo.AddComponent<Camera>(cameraObject);
+
+        Undo.RecordObject(camera, "Configurar Câmera Principal");
+        camera.enabled = true;
+        camera.clearFlags = CameraClearFlags.Skybox;
+        camera.fieldOfView = 60f;
+        camera.nearClipPlane = 0.1f;
+        camera.farClipPlane = 1000f;
+
+        if (cameraObject.GetComponent<AudioListener>() == null &&
+            Object.FindAnyObjectByType<AudioListener>() == null)
+        {
+            Undo.AddComponent<AudioListener>(cameraObject);
+        }
+
+        if (createdCameraObject)
+        {
+            cameraObject.transform.position = player.transform.position + new Vector3(0f, 2f, -6f);
+            cameraObject.transform.rotation = Quaternion.Euler(
+                20f,
+                player.transform.eulerAngles.y,
+                0f);
+        }
+
+        PlayerCameraController cameraController =
+            cameraObject.GetComponent<PlayerCameraController>();
+        if (cameraController == null)
+            cameraController = Undo.AddComponent<PlayerCameraController>(cameraObject);
+
+        Undo.RecordObject(cameraController, "Ligar Câmera ao Bip");
+        cameraController.target = player.transform;
+        EditorUtility.SetDirty(cameraController);
+
+        PlayerMovement movement = player.GetComponent<PlayerMovement>();
+        if (movement != null)
+        {
+            Undo.RecordObject(movement, "Ligar câmera ao movimento do Bip");
+            movement.cam = camera;
+            EditorUtility.SetDirty(movement);
+        }
+
+        Selection.activeGameObject = cameraObject;
+        EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
+        EditorUtility.DisplayDialog(
+            "Câmera Principal",
+            "Câmera restaurada e ligada ao Bip. Salve a cena.",
+            "OK");
+    }
+
+    [MenuItem("bip_project/Aula 2/Restaurar Câmera Principal", true)]
+    private static bool PodeRestaurarCameraPrincipal()
+    {
+        return !EditorApplication.isPlayingOrWillChangePlaymode;
+    }
+
     [MenuItem("bip_project/Aula 2/Criar Barra de Vida")]
     private static void CriarBarraDeVida()
     {
@@ -437,15 +530,9 @@ public static class Aula2Setup
             return;
         }
 
-        Animator animator = player.GetComponentInChildren<Animator>(true);
+        Animator animator = ObterOuCriarAnimatorDoBip(player, "Preparar Combate");
         if (animator == null)
-        {
-            EditorUtility.DisplayDialog(
-                "Preparar Combate",
-                "Nenhum Animator foi encontrado no Bip.",
-                "OK");
             return;
-        }
 
         if (!GarantirAnimatorAtaque(animator))
             return;
@@ -492,7 +579,7 @@ public static class Aula2Setup
         combat.enemyLayer = 1 << enemyLayer;
         combat.meleeDamage = 20;
         combat.meleeRadius = 0.8f;
-        combat.pulseCooldown = 2f;
+        combat.pulseCooldown = 1f;
         combat.pulseSpeed = 18f;
         EditorUtility.SetDirty(combat);
 
@@ -538,15 +625,9 @@ public static class Aula2Setup
             return;
         }
 
-        Animator animator = player.GetComponentInChildren<Animator>(true);
+        Animator animator = ObterOuCriarAnimatorDoBip(player, "Criar Dummy");
         if (animator == null)
-        {
-            EditorUtility.DisplayDialog(
-                "Criar Dummy",
-                "Nenhum Animator foi encontrado no Bip.",
-                "OK");
             return;
-        }
 
         if (!GarantirAnimatorAtaque(animator))
             return;
@@ -652,6 +733,38 @@ public static class Aula2Setup
     private static bool PodeCriarDummy()
     {
         return !EditorApplication.isPlayingOrWillChangePlaymode;
+    }
+
+    private static Animator ObterOuCriarAnimatorDoBip(GameObject player, string menuTitle)
+    {
+        Animator animator = player.GetComponentInChildren<Animator>(true);
+        if (animator == null)
+        {
+            AnimatorController controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(
+                "Assets/_Project/Art/Characters/Bip.controller");
+            if (controller == null)
+            {
+                EditorUtility.DisplayDialog(
+                    menuTitle,
+                    "O Bip não possui Animator e o controller Bip.controller não foi encontrado.",
+                    "OK");
+                return null;
+            }
+
+            animator = Undo.AddComponent<Animator>(player);
+            animator.runtimeAnimatorController = controller;
+            EditorUtility.SetDirty(animator);
+        }
+
+        PlayerMovement movement = player.GetComponent<PlayerMovement>();
+        if (movement != null && movement.animator != animator)
+        {
+            Undo.RecordObject(movement, "Vincular Animator do Bip");
+            movement.animator = animator;
+            EditorUtility.SetDirty(movement);
+        }
+
+        return animator;
     }
 
     private static bool GarantirTriggerAttack(Animator animator)

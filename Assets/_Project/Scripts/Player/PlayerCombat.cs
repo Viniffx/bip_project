@@ -14,7 +14,7 @@ public class PlayerCombat : MonoBehaviour
     public LayerMask enemyLayer;
     public int meleeDamage = 20;
     public float meleeRadius = 0.8f;
-    public float pulseCooldown = 2f;
+    public float pulseCooldown = 1f;
     public float pulseSpeed = 18f;
 
     private InputAction attackAction;
