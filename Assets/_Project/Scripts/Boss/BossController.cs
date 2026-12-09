@@ -31,10 +31,13 @@ public class BossController : MonoBehaviour, IStunnable
     public GameObject guardPrefab;
     public GameObject corePrefab;
 
+    [Header("Ativacao")]
+    public bool wakeUp;
+    public float wakeDistance = 13f;
+    public float awakenTime = 2f;
+
     [Header("Invocacao")]
     public Transform[] summonPoints;
-    public bool wakeUp;
-    public float awakenTime = 2f;
 
     public BossPhase Phase { get; private set; } = BossPhase.Phase1;
     public bool CanBeStunned { get; set; }
@@ -46,6 +49,13 @@ public class BossController : MonoBehaviour, IStunnable
 
     private void Awake()
     {
+        if (player == null)
+        {
+            GameObject playerObject = GameObject.FindGameObjectWithTag("Player");
+            if (playerObject != null)
+                player = playerObject.transform;
+        }
+
         if (health != null)
         {
             health.OnChanged.AddListener(OnHealthChanged);
@@ -54,6 +64,9 @@ public class BossController : MonoBehaviour, IStunnable
 
         NextCharge = Time.time;
         NextSpikes = Time.time;
+
+        if (GetComponent<BossHealthBar>() == null)
+            gameObject.AddComponent<BossHealthBar>();
     }
 
     private void Start()
@@ -94,6 +107,28 @@ public class BossController : MonoBehaviour, IStunnable
     public void Wake()
     {
         wakeUp = true;
+    }
+
+    public bool TryWakeFromPlayer()
+    {
+        if (wakeUp)
+            return true;
+
+        if (player == null || !player.gameObject.activeInHierarchy)
+            return false;
+
+        Vector3 offset = player.position - transform.position;
+        offset.y = 0f;
+        if (offset.sqrMagnitude > wakeDistance * wakeDistance)
+            return false;
+
+        wakeUp = true;
+        return true;
+    }
+
+    private void OnValidate()
+    {
+        wakeDistance = Mathf.Max(0.1f, wakeDistance);
     }
 
     private void OnHealthChanged(int current, int maxHealth)

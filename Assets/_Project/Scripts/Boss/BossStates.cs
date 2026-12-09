@@ -9,7 +9,7 @@ public class SleepState : BossState
 
     protected override void OnTick()
     {
-        if (boss.wakeUp)
+        if (boss.TryWakeFromPlayer())
             Go(new AwakenState(boss));
     }
 
@@ -458,16 +458,19 @@ public class DeathState : BossState
         if (boss.animator != null)
             boss.animator.SetTrigger("Death");
 
+        bool firstDefeat = !QuestFlags.BossDefeated;
         QuestFlags.BossDefeated = true;
 
-        if (boss.corePrefab != null)
+        if (firstDefeat && boss.corePrefab != null)
         {
-            GameObject.Instantiate(
+            GameObject core = GameObject.Instantiate(
                 boss.corePrefab,
                 boss.transform.position + Vector3.up,
                 boss.transform.rotation);
+            if (core.GetComponent<NucleoPickup>() == null)
+                core.AddComponent<NucleoPickup>();
         }
-        else
+        else if (firstDefeat)
         {
             Debug.LogWarning($"{boss.name}: Core Prefab nao configurado.", boss);
         }

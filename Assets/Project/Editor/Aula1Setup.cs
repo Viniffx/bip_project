@@ -147,9 +147,13 @@ public static class Aula1Setup
             return;
 
         GameObject bip = Selection.activeGameObject;
-        if (bip == null || !bip.scene.IsValid() || !bip.scene.isLoaded)
+        if (bip == null || bip.name != "Bip" ||
+            !bip.scene.IsValid() || !bip.scene.isLoaded)
         {
-            Debug.LogError("Selecione o modelo do Bip na Hierarchy em uma cena aberta.");
+            EditorUtility.DisplayDialog(
+                "Configurar Bip",
+                "Selecione o objeto Bip na Hierarchy. Esse menu nao deve ser aplicado ao chefe.",
+                "OK");
             return;
         }
 
@@ -304,7 +308,8 @@ public static class Aula1Setup
     {
         GameObject bip = Selection.activeGameObject;
         return !EditorApplication.isPlayingOrWillChangePlaymode &&
-               bip != null && bip.scene.IsValid() && bip.scene.isLoaded;
+               bip != null && bip.name == "Bip" &&
+               bip.scene.IsValid() && bip.scene.isLoaded;
     }
 
     [MenuItem("bip_project/Aula 1/Configurar Camera do Bip")]

@@ -50,13 +50,13 @@ public static class Aula4Setup
             return;
         }
 
-        GameObject player = EncontrarNaCenaPorTag(scene, "Player");
+        GameObject player = EncontrarNaCena(scene, "Bip");
         GameObject arenaObject = EncontrarNaCena(scene, "Arena_Circular");
         Transform arena = arenaObject != null ? arenaObject.transform : null;
         GameObject sentinelSource = EncontrarNaCena(scene, "Sentinela_A");
         if (player == null || arena == null)
         {
-            MostrarErro("A cena precisa conter um objeto com tag Player e Arena_Circular.");
+            MostrarErro("A cena precisa conter Bip e Arena_Circular.");
             return;
         }
 
@@ -211,6 +211,108 @@ public static class Aula4Setup
         return !EditorApplication.isPlayingOrWillChangePlaymode &&
                Selection.activeGameObject != null &&
                !EditorUtility.IsPersistent(Selection.activeGameObject);
+    }
+
+    [MenuItem("bip_project/Aula 4/Corrigir Imperador Rubro")]
+    private static void CorrigirImperadorRubro()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode)
+        {
+            MostrarErro("Saia do Play Mode antes de corrigir o Imperador Rubro.");
+            return;
+        }
+
+        Scene scene = SceneManager.GetActiveScene();
+        GameObject boss = EncontrarNaCena(scene, "Imperador Rubro");
+        GameObject player = EncontrarNaCena(scene, "Bip");
+        if (!scene.IsValid() || !scene.isLoaded || boss == null || player == null)
+        {
+            MostrarErro("A cena ativa precisa conter Bip e Imperador Rubro.");
+            return;
+        }
+
+        int enemyLayer = LayerMask.NameToLayer("Enemy");
+        BossController bossController = boss.GetComponent<BossController>();
+        Health health = boss.GetComponent<Health>();
+        NavMeshAgent agent = boss.GetComponent<NavMeshAgent>();
+        Animator animator = boss.GetComponent<Animator>();
+        if (enemyLayer < 0 || bossController == null || health == null ||
+            agent == null || animator == null ||
+            player.GetComponent<PlayerMovement>() == null)
+        {
+            MostrarErro("Confira a layer Enemy e os componentes de Bip e Imperador Rubro antes de corrigir a cena.");
+            return;
+        }
+
+        AnimatorController bossAnimator =
+            AssetDatabase.LoadAssetAtPath<AnimatorController>(BossControllerPath);
+        if (bossAnimator == null)
+        {
+            MostrarErro("Assets/_Project/Animations/Boss.controller nao foi encontrado.");
+            return;
+        }
+
+        Undo.IncrementCurrentGroup();
+        int undoGroup = Undo.GetCurrentGroup();
+        Undo.SetCurrentGroupName("Corrigir Imperador Rubro");
+
+        PlayerMovement[] playerMovements = boss.GetComponentsInChildren<PlayerMovement>(true);
+        foreach (PlayerMovement movement in playerMovements)
+            Undo.DestroyObjectImmediate(movement);
+
+        CharacterController[] characterControllers =
+            boss.GetComponentsInChildren<CharacterController>(true);
+        foreach (CharacterController characterController in characterControllers)
+            Undo.DestroyObjectImmediate(characterController);
+
+        Undo.RecordObject(boss, "Definir tag Enemy no Imperador Rubro");
+        boss.tag = "Enemy";
+        EditorUtility.SetDirty(boss);
+        PrefabUtility.RecordPrefabInstancePropertyModifications(boss);
+
+        foreach (Transform child in boss.GetComponentsInChildren<Transform>(true))
+        {
+            GameObject target = child.gameObject;
+            if (target.layer == enemyLayer)
+                continue;
+
+            Undo.RecordObject(target, "Definir layer Enemy no Imperador Rubro");
+            target.layer = enemyLayer;
+            EditorUtility.SetDirty(target);
+            PrefabUtility.RecordPrefabInstancePropertyModifications(target);
+        }
+
+        Undo.RecordObject(animator, "Configurar Animator do Imperador Rubro");
+        animator.runtimeAnimatorController = bossAnimator;
+        animator.applyRootMotion = false;
+        EditorUtility.SetDirty(animator);
+        PrefabUtility.RecordPrefabInstancePropertyModifications(animator);
+
+        Undo.RecordObject(bossController, "Ligar referências do Imperador Rubro");
+        bossController.animator = animator;
+        bossController.health = health;
+        bossController.navMeshAgent = agent;
+        bossController.player = player.transform;
+        bossController.wakeUp = false;
+        EditorUtility.SetDirty(bossController);
+        PrefabUtility.RecordPrefabInstancePropertyModifications(bossController);
+
+        EditorSceneManager.MarkSceneDirty(scene);
+        Selection.activeGameObject = boss;
+        Undo.CollapseUndoOperations(undoGroup);
+
+        EditorUtility.DisplayDialog(
+            "Corrigir Imperador Rubro",
+            $"Removidos {playerMovements.Length} PlayerMovement e {characterControllers.Length} CharacterController do boss. Tag e layer Enemy e referências atualizadas. Salve a cena.",
+            "OK");
+    }
+
+    [MenuItem("bip_project/Aula 4/Corrigir Imperador Rubro", true)]
+    private static bool PodeCorrigirImperadorRubro()
+    {
+        return !EditorApplication.isPlayingOrWillChangePlaymode &&
+               SceneManager.GetActiveScene().IsValid() &&
+               SceneManager.GetActiveScene().isLoaded;
     }
 
     private static Transform[] CriarSummonPoints(

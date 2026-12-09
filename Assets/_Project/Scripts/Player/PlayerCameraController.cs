@@ -15,12 +15,38 @@ public class PlayerCameraController : MonoBehaviour
     [Header("Mouse")]
     public float mouseSensitivity = 0.15f;
 
+    [Header("Rotacao do personagem")]
+    public float targetRotationSpeed = 720f;
+
     [Header("Suavizacao")]
     public float followSmoothTime = 0.08f;
 
     private float yaw;
     private float pitch;
     private Vector3 followVelocity;
+    private InputAction lookAction;
+    private bool mouseLookEnabled = true;
+
+    private void Awake()
+    {
+        if (InputSystem.actions == null)
+        {
+            Debug.LogError("Nenhum asset de Input Actions esta configurado.", this);
+            return;
+        }
+
+        lookAction = InputSystem.actions.FindAction("Look", false);
+        if (lookAction == null)
+            Debug.LogError("A acao Look nao foi encontrada.", this);
+    }
+
+    private void OnEnable()
+    {
+        if (lookAction != null)
+            lookAction.Enable();
+
+        mouseLookEnabled = true;
+    }
 
     private void Start()
     {
@@ -28,7 +54,7 @@ public class PlayerCameraController : MonoBehaviour
         yaw = angles.y;
         pitch = angles.x > 180f ? angles.x - 360f : angles.x;
 
-        if (Mouse.current != null && Application.isFocused)
+        if (Application.isFocused)
             CapturarCursor();
     }
 
@@ -36,21 +62,23 @@ public class PlayerCameraController : MonoBehaviour
     {
         if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
         {
+            mouseLookEnabled = false;
             LiberarCursor();
             return;
         }
 
-        if (Mouse.current == null)
-            return;
-
-        if (Cursor.lockState != CursorLockMode.Locked &&
+        if (Mouse.current != null &&
+            Cursor.lockState != CursorLockMode.Locked &&
             Mouse.current.leftButton.wasPressedThisFrame)
+        {
+            mouseLookEnabled = true;
             CapturarCursor();
+        }
 
-        if (Cursor.lockState != CursorLockMode.Locked)
+        if (!mouseLookEnabled || !Application.isFocused || lookAction == null)
             return;
 
-        Vector2 mouseDelta = Mouse.current.delta.ReadValue();
+        Vector2 mouseDelta = lookAction.ReadValue<Vector2>();
         yaw += mouseDelta.x * mouseSensitivity;
         pitch = Mathf.Clamp(
             pitch - mouseDelta.y * mouseSensitivity,
@@ -73,11 +101,34 @@ public class PlayerCameraController : MonoBehaviour
             ref followVelocity,
             followSmoothTime);
         transform.rotation = rotation;
+
+        Quaternion targetRotation = Quaternion.Euler(0f, yaw, 0f);
+        target.rotation = Quaternion.RotateTowards(
+            target.rotation,
+            targetRotation,
+            targetRotationSpeed * Time.deltaTime);
     }
 
     private void OnDisable()
     {
+        if (lookAction != null)
+            lookAction.Disable();
+
         LiberarCursor();
+    }
+
+    private void OnApplicationFocus(bool hasFocus)
+    {
+        if (hasFocus && isActiveAndEnabled)
+        {
+            mouseLookEnabled = true;
+            CapturarCursor();
+        }
+        else
+        {
+            mouseLookEnabled = false;
+            LiberarCursor();
+        }
     }
 
     private static void CapturarCursor()

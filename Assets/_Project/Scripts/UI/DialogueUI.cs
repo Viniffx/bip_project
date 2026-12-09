@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -9,6 +10,7 @@ public class DialogueUI : MonoBehaviour
     public TMP_Text nameText;
     public TMP_Text lineText;
     public PlayerMovement playerMovement;
+    public PlayerCombat playerCombat;
 
     public static DialogueUI Instance { get; private set; }
     public bool Busy =>
@@ -18,9 +20,13 @@ public class DialogueUI : MonoBehaviour
         interactAction != null && interactAction.WasPerformedThisFrame();
 
     private InputAction interactAction;
-    private DialogueData activeDialogue;
+    private IReadOnlyList<string> activeLines;
+    private bool unlocksLightPulseOnClose;
     private int lineIndex;
     private int busyFrame = -1;
+    private bool movementWasEnabled;
+    private bool combatWasEnabled;
+    private bool playerControlsLocked;
 
     private void Awake()
     {
@@ -32,6 +38,7 @@ public class DialogueUI : MonoBehaviour
         }
 
         Instance = this;
+        ResolverPlayerCombat();
 
         if (InputSystem.actions == null)
         {
@@ -55,14 +62,16 @@ public class DialogueUI : MonoBehaviour
         if (interactAction != null)
             interactAction.Disable();
 
-        if (dialoguePanel != null && dialoguePanel.activeSelf)
-        {
+        bool wasOpen = dialoguePanel != null && dialoguePanel.activeSelf;
+        if (wasOpen)
             dialoguePanel.SetActive(false);
-            if (playerMovement != null)
-                playerMovement.enabled = true;
-            activeDialogue = null;
+
+        activeLines = null;
+        unlocksLightPulseOnClose = false;
+        RestorePlayerControls();
+
+        if (wasOpen)
             busyFrame = Time.frameCount;
-        }
 
         if (Instance == this)
             Instance = null;
@@ -94,53 +103,124 @@ public class DialogueUI : MonoBehaviour
             return;
         }
 
+        AbrirFalas(dialogue.speakerName, dialogue.lines, dialogue.unlocksLightPulse);
+    }
+
+    public bool ShowMessage(string speakerName, string message)
+    {
+        if (string.IsNullOrWhiteSpace(message))
+        {
+            Debug.LogError("DialogueUI recebeu uma mensagem vazia.", this);
+            return false;
+        }
+
+        return AbrirFalas(speakerName, new[] { message }, false);
+    }
+
+    private bool AbrirFalas(
+        string speakerName,
+        IReadOnlyList<string> lines,
+        bool unlocksLightPulse)
+    {
+        if (lines == null || lines.Count == 0)
+        {
+            Debug.LogError("DialogueUI nao pode abrir uma lista de falas vazia.", this);
+            return false;
+        }
+
+        if (Busy)
+            return false;
+
         if (dialoguePanel == null ||
             nameText == null ||
             lineText == null ||
             playerMovement == null ||
             interactAction == null)
         {
-            Debug.LogError("DialogueUI precisa do painel, textos, PlayerMovement e ação Interact.", this);
-            return;
+            Debug.LogError("DialogueUI precisa do painel, textos, PlayerMovement e acao Interact.", this);
+            return false;
         }
 
-        activeDialogue = dialogue;
+        activeLines = lines;
         lineIndex = 0;
-        nameText.text = dialogue.speakerName;
-        lineText.text = dialogue.lines[lineIndex];
-        playerMovement.enabled = false;
+        unlocksLightPulseOnClose = unlocksLightPulse;
+        nameText.text = speakerName;
+        lineText.text = activeLines[lineIndex];
+        LockPlayerControls();
         dialoguePanel.SetActive(true);
         busyFrame = Time.frameCount;
+        return true;
     }
 
     private void AvancarFala()
     {
-        if (activeDialogue == null)
+        if (activeLines == null || activeLines.Count == 0)
         {
-            Debug.LogError("O painel esta aberto sem um dialogo ativo.", this);
-            FecharDialogo(null);
+            Debug.LogError("O painel esta aberto sem falas ativas.", this);
+            FecharDialogo();
             return;
         }
 
-        if (lineIndex + 1 < activeDialogue.lines.Count)
+        if (lineIndex + 1 < activeLines.Count)
         {
             lineIndex++;
-            lineText.text = activeDialogue.lines[lineIndex];
+            lineText.text = activeLines[lineIndex];
             return;
         }
 
-        FecharDialogo(activeDialogue);
+        FecharDialogo();
     }
 
-    private void FecharDialogo(DialogueData dialogue)
+    private void FecharDialogo()
     {
+        bool unlocksLightPulse = unlocksLightPulseOnClose;
         dialoguePanel.SetActive(false);
-        activeDialogue = null;
-        playerMovement.enabled = true;
+        activeLines = null;
+        unlocksLightPulseOnClose = false;
+        RestorePlayerControls();
 
-        if (dialogue != null && dialogue.unlocksLightPulse)
+        if (unlocksLightPulse)
             QuestFlags.HasLightPulse = true;
 
         busyFrame = Time.frameCount;
+    }
+
+    private void LockPlayerControls()
+    {
+        if (playerControlsLocked)
+            return;
+
+        ResolverPlayerCombat();
+        movementWasEnabled = playerMovement.enabled;
+        combatWasEnabled = playerCombat != null && playerCombat.enabled;
+        playerControlsLocked = true;
+
+        playerMovement.enabled = false;
+        if (playerCombat != null)
+            playerCombat.enabled = false;
+    }
+
+    private void RestorePlayerControls()
+    {
+        if (!playerControlsLocked)
+            return;
+
+        playerControlsLocked = false;
+        if (playerMovement != null)
+            playerMovement.enabled = movementWasEnabled;
+        if (playerCombat != null)
+            playerCombat.enabled = combatWasEnabled;
+    }
+
+    private void ResolverPlayerCombat()
+    {
+        if (playerCombat != null || playerMovement == null)
+            return;
+
+        playerCombat = playerMovement.GetComponent<PlayerCombat>();
+        if (playerCombat == null)
+            playerCombat = playerMovement.GetComponentInParent<PlayerCombat>();
+        if (playerCombat == null)
+            playerCombat = playerMovement.GetComponentInChildren<PlayerCombat>(true);
     }
 }

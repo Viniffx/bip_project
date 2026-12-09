@@ -88,6 +88,9 @@ public class GuardAI : MonoBehaviour
 
         ResolverWaypoints();
         lastSeenPosition = transform.position;
+
+        if (GetComponent<SentinelHealthBar>() == null)
+            gameObject.AddComponent<SentinelHealthBar>();
     }
 
     private void Update()

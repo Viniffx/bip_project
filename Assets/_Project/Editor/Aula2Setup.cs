@@ -21,7 +21,7 @@ public static class Aula2Setup
             return;
         }
 
-        GameObject player = GameObject.FindWithTag("Player");
+        GameObject player = GameObject.Find("Bip");
         if (player == null)
         {
             EditorUtility.DisplayDialog(
@@ -525,7 +525,7 @@ public static class Aula2Setup
         {
             EditorUtility.DisplayDialog(
                 "Preparar Combate",
-                "A cena precisa conter Bip (tag Player), Sentinela Rubra e Imperador Rubro.",
+                "A cena precisa conter Bip, Sentinela Rubra e Imperador Rubro.",
                 "OK");
             return;
         }

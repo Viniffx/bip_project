@@ -15,7 +15,6 @@ public class PlayerMovement : MonoBehaviour
 
     private const string SpeedParameter = "Speed";
     private static readonly int SpeedParameterId = Animator.StringToHash(SpeedParameter);
-    private const float RotationSpeed = 720f;
     private const float AnimatorDampTime = 0.1f;
 
     private CharacterController characterController;
@@ -24,11 +23,15 @@ public class PlayerMovement : MonoBehaviour
     private InputAction jumpAction;
     private float verticalVelocity;
     private Vector3 movementDirection;
-    private float targetYaw;
-    private bool hasTargetYaw;
 
     private void Awake()
     {
+        if (GetComponent<BossController>() != null)
+        {
+            enabled = false;
+            return;
+        }
+
         characterController = GetComponent<CharacterController>();
         if (characterController == null)
             Debug.LogError("PlayerMovement precisa de um CharacterController.", this);
@@ -92,12 +95,6 @@ public class PlayerMovement : MonoBehaviour
         if (movementDirection.sqrMagnitude > 1f)
             movementDirection.Normalize();
 
-        if (movementDirection.sqrMagnitude > 0.001f)
-        {
-            targetYaw = Quaternion.LookRotation(movementDirection, Vector3.up).eulerAngles.y;
-            hasTargetYaw = true;
-        }
-
         if (animator != null && hasSpeedParameter)
             animator.SetFloat(SpeedParameterId, Mathf.Clamp01(input.magnitude), AnimatorDampTime, deltaTime);
 
@@ -113,19 +110,6 @@ public class PlayerMovement : MonoBehaviour
         verticalVelocity += gravity * deltaTime;
         Vector3 velocity = movementDirection * speed + Vector3.up * verticalVelocity;
         characterController.Move(velocity * deltaTime);
-    }
-
-    private void LateUpdate()
-    {
-        if (!hasTargetYaw)
-            return;
-
-        Vector3 angles = transform.eulerAngles;
-        float yaw = Mathf.MoveTowardsAngle(
-            angles.y,
-            targetYaw,
-            RotationSpeed * Time.deltaTime);
-        transform.rotation = Quaternion.Euler(angles.x, yaw, angles.z);
     }
 
     private void ConfigurarAnimator()
