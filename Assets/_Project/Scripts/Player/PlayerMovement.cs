@@ -13,10 +13,13 @@ public class PlayerMovement : MonoBehaviour
     public Camera cam;
     public Animator animator;
 
+    private const string SpeedParameter = "Speed";
+    private static readonly int SpeedParameterId = Animator.StringToHash(SpeedParameter);
     private const float RotationSpeed = 720f;
     private const float AnimatorDampTime = 0.1f;
 
     private CharacterController characterController;
+    private bool hasSpeedParameter;
     private InputAction moveAction;
     private InputAction jumpAction;
     private float verticalVelocity;
@@ -29,6 +32,8 @@ public class PlayerMovement : MonoBehaviour
         characterController = GetComponent<CharacterController>();
         if (characterController == null)
             Debug.LogError("PlayerMovement precisa de um CharacterController.", this);
+
+        ConfigurarAnimator();
 
         if (InputSystem.actions == null)
         {
@@ -93,8 +98,8 @@ public class PlayerMovement : MonoBehaviour
             hasTargetYaw = true;
         }
 
-        if (animator != null)
-            animator.SetFloat("Speed", Mathf.Clamp01(input.magnitude), AnimatorDampTime, deltaTime);
+        if (animator != null && hasSpeedParameter)
+            animator.SetFloat(SpeedParameterId, Mathf.Clamp01(input.magnitude), AnimatorDampTime, deltaTime);
 
         if (characterController.isGrounded)
         {
@@ -121,5 +126,56 @@ public class PlayerMovement : MonoBehaviour
             targetYaw,
             RotationSpeed * Time.deltaTime);
         transform.rotation = Quaternion.Euler(angles.x, yaw, angles.z);
+    }
+
+    private void ConfigurarAnimator()
+    {
+        Animator configuredAnimator = animator;
+        if (HasSpeedParameter(configuredAnimator))
+        {
+            hasSpeedParameter = true;
+            return;
+        }
+
+        Animator[] childAnimators = GetComponentsInChildren<Animator>(true);
+        foreach (Animator candidate in childAnimators)
+        {
+            if (!HasSpeedParameter(candidate))
+                continue;
+
+            animator = candidate;
+            hasSpeedParameter = true;
+            if (configuredAnimator != null && candidate != configuredAnimator)
+                Debug.LogWarning(
+                    $"{name}: Animator sem Float '{SpeedParameter}' substituido pelo Animator '{candidate.name}' do Player.",
+                    this);
+            return;
+        }
+
+        hasSpeedParameter = false;
+        if (configuredAnimator != null)
+        {
+            string controllerName = configuredAnimator.runtimeAnimatorController != null
+                ? configuredAnimator.runtimeAnimatorController.name
+                : "nenhum";
+            Debug.LogWarning(
+                $"{name}: o Animator usa '{controllerName}', que nao possui Float '{SpeedParameter}'. O movimento continua, mas a animacao de movimento nao sera atualizada; atribua Bip.controller.",
+                this);
+        }
+    }
+
+    private static bool HasSpeedParameter(Animator target)
+    {
+        if (target == null)
+            return false;
+
+        foreach (AnimatorControllerParameter parameter in target.parameters)
+        {
+            if (parameter.name == SpeedParameter &&
+                parameter.type == AnimatorControllerParameterType.Float)
+                return true;
+        }
+
+        return false;
     }
 }

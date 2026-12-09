@@ -11,6 +11,7 @@ public class Health : MonoBehaviour
 {
     [Header("Vida")]
     public int maxHealth = 100;
+    public float damageMultiplier = 1f;
     public bool invulnerable;
 
     public int Current { get; private set; }
@@ -27,6 +28,10 @@ public class Health : MonoBehaviour
     public void TakeDamage(int amount)
     {
         if (invulnerable || Current <= 0 || amount <= 0)
+            return;
+
+        amount = Mathf.RoundToInt(amount * damageMultiplier);
+        if (amount <= 0)
             return;
 
         Current = Mathf.Max(0, Current - amount);

@@ -27,6 +27,10 @@ public class LightPulse : MonoBehaviour
         if (health != null)
             health.TakeDamage(damage);
 
+        IStunnable stunnable = other.GetComponentInParent<IStunnable>();
+        if (stunnable != null)
+            stunnable.TryStun();
+
         Destroy(gameObject);
     }
 }
