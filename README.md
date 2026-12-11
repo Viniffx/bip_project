@@ -5,10 +5,10 @@ Protótipo de ação 3D feito em Unity 6 com URP.
 ## Como abrir
 
 1. Abra o projeto pelo Unity Hub usando a versão **6000.6.10f1** indicada em `ProjectSettings/ProjectVersion.txt`.
-2. Abra `Assets/Scenes/SampleScene.unity`.
-3. Pressione **Play**.
+2. No menu do Editor, execute `bip_project > Tela Inicial > Criar ou Atualizar Cena`.
+3. A cena `Assets/Scenes/MainMenu.unity` será aberta. Pressione **Play** e escolha **Iniciar Jogo** para carregar `SampleScene`.
 
-Essa é a única cena habilitada atualmente em `ProjectSettings/EditorBuildSettings.asset`.
+O comando mantém `SampleScene` nas Build Settings e coloca `MainMenu` como primeira cena para iniciar por ela.
 
 ## Controles
 
@@ -24,6 +24,7 @@ Essa é a única cena habilitada atualmente em `ProjectSettings/EditorBuildSetti
 ```text
 Assets/
 ├── Scenes/
+│   ├── MainMenu.unity       # Gerada pelo menu Tela Inicial
 │   └── SampleScene.unity
 ├── _Project/
 │   ├── Art/Characters/
@@ -36,8 +37,8 @@ Assets/
 │       ├── Boss/
 │       ├── Core/
 │       ├── Player/
-│       └── UI/
+│       └── UI/              # Inclui MainMenuController
 └── Project/Editor/   # Preparação da Aula 1
 ```
 
-Os scripts de preparação no Editor aparecem no menu `bip_project`. Eles ajudam a montar e configurar elementos da cena; não são necessários para iniciar a `SampleScene` já configurada.
+Os scripts de preparação no Editor aparecem no menu `bip_project`. O comando da Tela Inicial cria `MainMenu`, atualiza a ordem das cenas de build e abre a cena para edição. Os demais scripts ajudam a montar e configurar elementos da cena.

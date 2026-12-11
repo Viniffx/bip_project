@@ -15,9 +15,6 @@ public class PlayerCameraController : MonoBehaviour
     [Header("Mouse")]
     public float mouseSensitivity = 0.15f;
 
-    [Header("Rotacao do personagem")]
-    public float targetRotationSpeed = 720f;
-
     [Header("Suavizacao")]
     public float followSmoothTime = 0.08f;
 
@@ -102,11 +99,10 @@ public class PlayerCameraController : MonoBehaviour
             followSmoothTime);
         transform.rotation = rotation;
 
-        Quaternion targetRotation = Quaternion.Euler(0f, yaw, 0f);
-        target.rotation = Quaternion.RotateTowards(
-            target.rotation,
-            targetRotation,
-            targetRotationSpeed * Time.deltaTime);
+        Vector3 facingDirection = transform.forward;
+        facingDirection.y = 0f;
+        if (facingDirection.sqrMagnitude > 0.001f)
+            target.rotation = Quaternion.LookRotation(facingDirection, Vector3.up);
     }
 
     private void OnDisable()

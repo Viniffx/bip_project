@@ -9,6 +9,11 @@ public static class QuestFlags
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetForNewPlaySession()
     {
+        ResetForNewRun();
+    }
+
+    public static void ResetForNewRun()
+    {
         HasLightPulse = false;
         BossDefeated = false;
         HasAuroraCore = false;
