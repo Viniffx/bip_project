@@ -3,6 +3,8 @@ using UnityEngine.InputSystem;
 
 public class PlayerCameraController : MonoBehaviour
 {
+    private const float MinimumFacingDirectionSqrMagnitude = 0.001f;
+
     [Header("Alvo")]
     public Transform target;
     public Vector3 lookOffset = new Vector3(0f, 1.5f, 0f);
@@ -101,7 +103,7 @@ public class PlayerCameraController : MonoBehaviour
 
         Vector3 facingDirection = transform.forward;
         facingDirection.y = 0f;
-        if (facingDirection.sqrMagnitude > 0.001f)
+        if (facingDirection.sqrMagnitude > MinimumFacingDirectionSqrMagnitude)
             target.rotation = Quaternion.LookRotation(facingDirection, Vector3.up);
     }
 

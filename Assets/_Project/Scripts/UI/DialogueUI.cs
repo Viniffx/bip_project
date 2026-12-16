@@ -24,9 +24,7 @@ public class DialogueUI : MonoBehaviour
     private bool unlocksLightPulseOnClose;
     private int lineIndex;
     private int busyFrame = -1;
-    private bool movementWasEnabled;
-    private bool combatWasEnabled;
-    private bool playerControlsLocked;
+    private readonly PlayerControlLock playerControlLock = new PlayerControlLock();
 
     private void Awake()
     {
@@ -179,37 +177,20 @@ public class DialogueUI : MonoBehaviour
         unlocksLightPulseOnClose = false;
         RestorePlayerControls();
 
-        if (unlocksLightPulse)
-            QuestFlags.HasLightPulse = true;
+        DialogueProgression.GrantLightPulse(unlocksLightPulse);
 
         busyFrame = Time.frameCount;
     }
 
     private void LockPlayerControls()
     {
-        if (playerControlsLocked)
-            return;
-
         ResolverPlayerCombat();
-        movementWasEnabled = playerMovement.enabled;
-        combatWasEnabled = playerCombat != null && playerCombat.enabled;
-        playerControlsLocked = true;
-
-        playerMovement.enabled = false;
-        if (playerCombat != null)
-            playerCombat.enabled = false;
+        playerControlLock.Lock(playerMovement, playerCombat);
     }
 
     private void RestorePlayerControls()
     {
-        if (!playerControlsLocked)
-            return;
-
-        playerControlsLocked = false;
-        if (playerMovement != null)
-            playerMovement.enabled = movementWasEnabled;
-        if (playerCombat != null)
-            playerCombat.enabled = combatWasEnabled;
+        playerControlLock.Restore(playerMovement, playerCombat);
     }
 
     private void ResolverPlayerCombat()

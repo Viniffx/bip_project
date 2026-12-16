@@ -16,6 +16,7 @@ public class PlayerMovement : MonoBehaviour
     private const string SpeedParameter = "Speed";
     private static readonly int SpeedParameterId = Animator.StringToHash(SpeedParameter);
     private const float AnimatorDampTime = 0.1f;
+    private const float GroundedVerticalVelocity = -2f;
 
     private CharacterController characterController;
     private bool hasSpeedParameter;
@@ -34,7 +35,11 @@ public class PlayerMovement : MonoBehaviour
 
         characterController = GetComponent<CharacterController>();
         if (characterController == null)
+        {
             Debug.LogError("PlayerMovement precisa de um CharacterController.", this);
+            enabled = false;
+            return;
+        }
 
         ConfigurarAnimator();
 
@@ -81,9 +86,8 @@ public class PlayerMovement : MonoBehaviour
     {
         if (characterController == null)
         {
-            characterController = GetComponent<CharacterController>();
-            if (characterController == null)
-                return;
+            enabled = false;
+            return;
         }
 
         float deltaTime = Time.deltaTime;
@@ -101,7 +105,7 @@ public class PlayerMovement : MonoBehaviour
         if (characterController.isGrounded)
         {
             if (verticalVelocity < 0f)
-                verticalVelocity = -2f;
+                verticalVelocity = GroundedVerticalVelocity;
 
             if (jumpAction != null && jumpAction.WasPressedThisFrame())
                 verticalVelocity = Mathf.Sqrt(jumpHeight * -2f * gravity);
