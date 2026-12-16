@@ -17,20 +17,32 @@ public class DialogueTrigger : MonoBehaviour
 
     private void Update()
     {
+        if (!PodeAbrirDialogo(out DialogueUI dialogueUI))
+            return;
+
+        if (!JogadorDentroDaDistancia())
+            return;
+
+        dialogueUI.Open(dialogueData);
+    }
+
+    private bool PodeAbrirDialogo(out DialogueUI dialogueUI)
+    {
+        dialogueUI = null;
         if (dialogueData == null || player == null)
-            return;
+            return false;
 
-        DialogueUI dialogueUI = DialogueUI.Instance;
-        if (dialogueUI == null ||
-            dialogueUI.Busy ||
-            !dialogueUI.InteractPerformedThisFrame)
-            return;
+        dialogueUI = DialogueUI.Instance;
+        return dialogueUI != null &&
+               !dialogueUI.Busy &&
+               dialogueUI.InteractPerformedThisFrame;
+    }
 
+    private bool JogadorDentroDaDistancia()
+    {
         Vector3 offset = player.position - transform.position;
         offset.y = 0f;
         float distance = Mathf.Max(0f, interactionDistance);
-
-        if (offset.sqrMagnitude <= distance * distance)
-            dialogueUI.Open(dialogueData);
+        return offset.sqrMagnitude <= distance * distance;
     }
 }

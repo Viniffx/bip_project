@@ -18,19 +18,14 @@ public class SpikeMarker : MonoBehaviour
         if (spikeVisual == gameObject)
             spikeVisual = null;
 
-        if (spikeVisual != null)
-        {
-            spikeVisual.SetActive(false);
-        }
-        else
+        if (spikeVisual == null)
         {
             spikeRenderers = GetComponentsInChildren<Renderer>(true);
             if (spikeRenderers.Length == 0)
                 Debug.LogWarning($"{name}: SpikeMarker nao tem visual configurado.", this);
-
-            foreach (Renderer spikeRenderer in spikeRenderers)
-                spikeRenderer.enabled = false;
         }
+
+        SetSpikeVisible(false);
     }
 
     private void Start()
@@ -42,18 +37,7 @@ public class SpikeMarker : MonoBehaviour
     {
         yield return new WaitForSeconds(Mathf.Max(0f, warningDuration));
 
-        if (spikeVisual != null)
-        {
-            spikeVisual.SetActive(true);
-        }
-        else
-        {
-            foreach (Renderer spikeRenderer in spikeRenderers)
-            {
-                if (spikeRenderer != null)
-                    spikeRenderer.enabled = true;
-            }
-        }
+        SetSpikeVisible(true);
 
         DamagePlayerInRange();
         yield return new WaitForSeconds(Mathf.Max(0f, activeDuration));
@@ -80,5 +64,23 @@ public class SpikeMarker : MonoBehaviour
         }
 
         Debug.LogWarning($"{name}: Player nao possui Health.", this);
+    }
+
+    private void SetSpikeVisible(bool visible)
+    {
+        if (spikeVisual != null)
+        {
+            spikeVisual.SetActive(visible);
+            return;
+        }
+
+        if (spikeRenderers == null)
+            spikeRenderers = GetComponentsInChildren<Renderer>(true);
+
+        foreach (Renderer spikeRenderer in spikeRenderers)
+        {
+            if (spikeRenderer != null)
+                spikeRenderer.enabled = visible;
+        }
     }
 }

@@ -9,6 +9,24 @@ public class BossHealthBar : MonoBehaviour
     private const float BarHeight = 30f;
     private const float BossNameOffset = 68f;
     private const float BossNameHeight = 26f;
+    private const int CanvasSortingOrder = 100;
+    private const float ReferenceResolutionWidth = 1920f;
+    private const float ReferenceResolutionHeight = 1080f;
+    private const float CanvasScaleMatch = 0.5f;
+    private const float BarCenterPivot = 0.5f;
+    private const float BossNamePivot = 0f;
+    private const float FillPadding = 3f;
+    private const float HealthFontSize = 19f;
+    private const float BossNameFontSize = 23f;
+    private const float TextOutlineWidth = 0.18f;
+    private const float BarAnchorMinimumX = 0.25f;
+    private const float BarAnchorMaximumX = 0.75f;
+    private const float BossNameLeftOffset = 4f;
+    private const float NormalizedHealthMinimum = 0f;
+    private const float NormalizedHealthMaximum = 1f;
+
+    private static readonly Color BarBackgroundColor = new Color(0.035f, 0.035f, 0.045f, 0.92f);
+    private static readonly Color BarFillColor = new Color(0.72f, 0.035f, 0.055f, 1f);
 
     private BossController boss;
     private Health health;
@@ -101,12 +119,12 @@ public class BossHealthBar : MonoBehaviour
 
         Canvas canvas = hudRoot.GetComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 100;
+        canvas.sortingOrder = CanvasSortingOrder;
 
         CanvasScaler scaler = hudRoot.GetComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920f, 1080f);
-        scaler.matchWidthOrHeight = 0.5f;
+        scaler.referenceResolution = new Vector2(ReferenceResolutionWidth, ReferenceResolutionHeight);
+        scaler.matchWidthOrHeight = CanvasScaleMatch;
 
         CriarBarra(canvas.transform);
         CriarTextoVida(canvas.transform);
@@ -124,10 +142,10 @@ public class BossHealthBar : MonoBehaviour
         barObject.transform.SetParent(parent, false);
 
         RectTransform barRect = barObject.GetComponent<RectTransform>();
-        ConfigurarLarguraCentral(barRect, BarHeight, BarBottomOffset, 0.5f);
+        ConfigurarLarguraCentral(barRect, BarHeight, BarBottomOffset, BarCenterPivot);
 
         Image background = barObject.GetComponent<Image>();
-        background.color = new Color(0.035f, 0.035f, 0.045f, 0.92f);
+        background.color = BarBackgroundColor;
         background.raycastTarget = false;
 
         GameObject fillObject = new GameObject(
@@ -140,17 +158,17 @@ public class BossHealthBar : MonoBehaviour
         RectTransform fillRect = fillObject.GetComponent<RectTransform>();
         fillRect.anchorMin = Vector2.zero;
         fillRect.anchorMax = Vector2.one;
-        fillRect.offsetMin = new Vector2(3f, 3f);
-        fillRect.offsetMax = new Vector2(-3f, -3f);
+        fillRect.offsetMin = new Vector2(FillPadding, FillPadding);
+        fillRect.offsetMax = new Vector2(-FillPadding, -FillPadding);
 
         Image fill = fillObject.GetComponent<Image>();
-        fill.color = new Color(0.72f, 0.035f, 0.055f, 1f);
+        fill.color = BarFillColor;
         fill.raycastTarget = false;
 
         slider = barObject.GetComponent<Slider>();
-        slider.minValue = 0f;
-        slider.maxValue = 1f;
-        slider.value = 1f;
+        slider.minValue = NormalizedHealthMinimum;
+        slider.maxValue = NormalizedHealthMaximum;
+        slider.value = NormalizedHealthMaximum;
         slider.fillRect = fillRect;
         slider.targetGraphic = background;
         slider.direction = Slider.Direction.LeftToRight;
@@ -162,9 +180,9 @@ public class BossHealthBar : MonoBehaviour
     {
         healthText = CriarTexto("HP do Boss", parent);
         RectTransform textRect = (RectTransform)healthText.transform;
-        ConfigurarLarguraCentral(textRect, BarHeight, BarBottomOffset, 0.5f);
+        ConfigurarLarguraCentral(textRect, BarHeight, BarBottomOffset, BarCenterPivot);
         healthText.alignment = TextAlignmentOptions.Center;
-        healthText.fontSize = 19f;
+        healthText.fontSize = HealthFontSize;
         healthText.fontStyle = FontStyles.Bold;
     }
 
@@ -172,11 +190,11 @@ public class BossHealthBar : MonoBehaviour
     {
         TMP_Text bossName = CriarTexto("Nome do Boss", parent);
         RectTransform nameRect = (RectTransform)bossName.transform;
-        ConfigurarLarguraCentral(nameRect, BossNameHeight, BossNameOffset, 0f);
-        nameRect.anchoredPosition = new Vector2(4f, BossNameOffset);
+        ConfigurarLarguraCentral(nameRect, BossNameHeight, BossNameOffset, BossNamePivot);
+        nameRect.anchoredPosition = new Vector2(BossNameLeftOffset, BossNameOffset);
         bossName.text = boss.gameObject.name;
         bossName.alignment = TextAlignmentOptions.BottomLeft;
-        bossName.fontSize = 23f;
+        bossName.fontSize = BossNameFontSize;
         bossName.fontStyle = FontStyles.Bold;
     }
 
@@ -194,7 +212,7 @@ public class BossHealthBar : MonoBehaviour
         text.raycastTarget = false;
         text.textWrappingMode = TextWrappingModes.NoWrap;
         text.outlineColor = Color.black;
-        text.outlineWidth = 0.18f;
+        text.outlineWidth = TextOutlineWidth;
         return text;
     }
 
@@ -204,8 +222,8 @@ public class BossHealthBar : MonoBehaviour
         float bottomOffset,
         float pivotX)
     {
-        rectTransform.anchorMin = new Vector2(0.25f, 0f);
-        rectTransform.anchorMax = new Vector2(0.75f, 0f);
+        rectTransform.anchorMin = new Vector2(BarAnchorMinimumX, 0f);
+        rectTransform.anchorMax = new Vector2(BarAnchorMaximumX, 0f);
         rectTransform.pivot = new Vector2(pivotX, 0f);
         rectTransform.sizeDelta = new Vector2(0f, height);
         rectTransform.anchoredPosition = new Vector2(0f, bottomOffset);

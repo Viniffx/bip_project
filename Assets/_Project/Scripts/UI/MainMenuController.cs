@@ -1,3 +1,4 @@
+using System.IO;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
@@ -14,6 +15,31 @@ public class MainMenuController : MonoBehaviour
 
     [Header("Cena")]
     public string gameplaySceneName = "SampleScene";
+
+#if UNITY_EDITOR
+    private void OnValidate()
+    {
+        if (Application.isPlaying)
+            return;
+
+        if (string.IsNullOrWhiteSpace(gameplaySceneName))
+        {
+            Debug.LogError("MainMenuController precisa do nome da cena do jogo.", this);
+            return;
+        }
+
+        foreach (UnityEditor.EditorBuildSettingsScene scene in UnityEditor.EditorBuildSettings.scenes)
+        {
+            if (scene.enabled &&
+                Path.GetFileNameWithoutExtension(scene.path) == gameplaySceneName)
+                return;
+        }
+
+        Debug.LogError(
+            $"A cena '{gameplaySceneName}' nao esta habilitada no Build Settings.",
+            this);
+    }
+#endif
 
     private void Awake()
     {
