@@ -12,7 +12,9 @@ public class SentinelHealthBar : MonoBehaviour
     public float heightOffset = 0.25f;
 
     private Health health;
+    private GuardAI guardAI;
     private Transform player;
+    private Camera mainCamera;
     private Canvas worldCanvas;
 
     private void Start()
@@ -25,6 +27,8 @@ public class SentinelHealthBar : MonoBehaviour
             return;
         }
 
+        guardAI = GetComponent<GuardAI>();
+        mainCamera = Camera.main;
         AtualizarReferenciaPlayer();
         CriarBarra();
     }
@@ -53,7 +57,9 @@ public class SentinelHealthBar : MonoBehaviour
         if (worldCanvas == null || !worldCanvas.gameObject.activeInHierarchy)
             return;
 
-        Camera mainCamera = Camera.main;
+        if (mainCamera == null || !mainCamera.isActiveAndEnabled)
+            mainCamera = Camera.main;
+
         if (mainCamera == null)
             return;
 
@@ -164,7 +170,6 @@ public class SentinelHealthBar : MonoBehaviour
         if (player != null && player.gameObject.activeInHierarchy)
             return;
 
-        GuardAI guardAI = GetComponent<GuardAI>();
         if (guardAI != null && guardAI.player != null &&
             guardAI.player.gameObject.activeInHierarchy)
         {

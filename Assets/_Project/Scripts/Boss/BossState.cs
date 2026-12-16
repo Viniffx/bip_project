@@ -1,4 +1,3 @@
-using System.Collections;
 using UnityEngine;
 
 public abstract class BossState : IState
@@ -25,16 +24,5 @@ public abstract class BossState : IState
     protected void Go(IState state)
     {
         boss.ChangeState(state);
-    }
-
-    protected void ChaseAfter(float seconds)
-    {
-        boss.StartCoroutine(ChaseAfterRoutine(seconds));
-    }
-
-    private IEnumerator ChaseAfterRoutine(float seconds)
-    {
-        yield return new WaitForSeconds(seconds);
-        Go(new ChaseState(boss));
     }
 }
