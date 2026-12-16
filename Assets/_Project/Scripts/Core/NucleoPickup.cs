@@ -7,6 +7,13 @@ public class NucleoPickup : MonoBehaviour
 
     private Transform player;
 
+    private void Awake()
+    {
+        BossController bossController = Object.FindFirstObjectByType<BossController>();
+        if (bossController != null)
+            player = bossController.player;
+    }
+
     private void Update()
     {
         if (!QuestFlags.BossDefeated || QuestFlags.HasAuroraCore)

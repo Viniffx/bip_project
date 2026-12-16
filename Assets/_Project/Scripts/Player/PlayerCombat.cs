@@ -19,10 +19,12 @@ public class PlayerCombat : MonoBehaviour
 
     private InputAction attackAction;
     private InputAction pulseAction;
-    private float nextPulseTime;
+    private LightPulseLauncher lightPulseLauncher;
 
     private void Awake()
     {
+        lightPulseLauncher = new LightPulseLauncher(this);
+
         if (InputSystem.actions == null)
         {
             Debug.LogError("Nenhum asset de Input Actions está configurado.", this);
@@ -109,25 +111,6 @@ public class PlayerCombat : MonoBehaviour
 
     private void AtirarPulso()
     {
-        if (!QuestFlags.HasLightPulse || Time.time < nextPulseTime)
-            return;
-
-        if (firePoint == null || lightPulsePrefab == null)
-        {
-            Debug.LogError("PlayerCombat precisa de FirePoint e do prefab LightPulse.", this);
-            return;
-        }
-
-        GameObject pulse = Instantiate(lightPulsePrefab, firePoint.position, firePoint.rotation);
-        Rigidbody body = pulse.GetComponent<Rigidbody>();
-        if (body == null)
-        {
-            Debug.LogError("O prefab LightPulse precisa de Rigidbody.", pulse);
-            Destroy(pulse);
-            return;
-        }
-
-        body.linearVelocity = firePoint.forward * pulseSpeed;
-        nextPulseTime = Time.time + pulseCooldown;
+        lightPulseLauncher.TryFire(firePoint, lightPulsePrefab, pulseCooldown, pulseSpeed);
     }
 }

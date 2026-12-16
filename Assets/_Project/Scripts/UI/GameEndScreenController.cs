@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
@@ -23,10 +24,12 @@ public class GameEndScreenController : MonoBehaviour
     public Button victoryQuitButton;
 
     private bool endScreenShown;
+    private Health bossHealth;
 
     private void Awake()
     {
         ResolverReferenciasDoJogador();
+        ResolverReferenciaDoChefe();
         DefinirVisibilidade(false, false);
     }
 
@@ -36,6 +39,12 @@ public class GameEndScreenController : MonoBehaviour
         {
             playerHealth.OnDeath.RemoveListener(MostrarGameOver);
             playerHealth.OnDeath.AddListener(MostrarGameOver);
+        }
+
+        if (bossHealth != null)
+        {
+            bossHealth.OnDeath.RemoveListener(AoMorrerChefe);
+            bossHealth.OnDeath.AddListener(AoMorrerChefe);
         }
 
         if (retryButton != null)
@@ -61,17 +70,7 @@ public class GameEndScreenController : MonoBehaviour
             victoryQuitButton.onClick.RemoveListener(SairDoJogo);
             victoryQuitButton.onClick.AddListener(SairDoJogo);
         }
-    }
-
-    private void Start()
-    {
         if (QuestFlags.BossDefeated)
-            MostrarVitoria();
-    }
-
-    private void Update()
-    {
-        if (!endScreenShown && QuestFlags.BossDefeated)
             MostrarVitoria();
     }
 
@@ -79,6 +78,8 @@ public class GameEndScreenController : MonoBehaviour
     {
         if (playerHealth != null)
             playerHealth.OnDeath.RemoveListener(MostrarGameOver);
+        if (bossHealth != null)
+            bossHealth.OnDeath.RemoveListener(AoMorrerChefe);
         if (retryButton != null)
             retryButton.onClick.RemoveListener(ReiniciarJogo);
         if (playAgainButton != null)
@@ -97,6 +98,25 @@ public class GameEndScreenController : MonoBehaviour
     private void MostrarVitoria()
     {
         MostrarTelaFinal(victoryPanel, playAgainButton);
+    }
+
+    private void AoMorrerChefe()
+    {
+        if (QuestFlags.BossDefeated)
+        {
+            MostrarVitoria();
+            return;
+        }
+
+        StartCoroutine(ConfirmarDerrotaDoChefe());
+    }
+
+    private IEnumerator ConfirmarDerrotaDoChefe()
+    {
+        yield return null;
+
+        if (QuestFlags.BossDefeated)
+            MostrarVitoria();
     }
 
     private void MostrarTelaFinal(GameObject panel, Button initialButton)
@@ -167,5 +187,12 @@ public class GameEndScreenController : MonoBehaviour
             playerCombat = playerHealth.GetComponent<PlayerCombat>();
         if (playerCameraController == null)
             playerCameraController = Object.FindFirstObjectByType<PlayerCameraController>();
+    }
+
+    private void ResolverReferenciaDoChefe()
+    {
+        BossController bossController = Object.FindFirstObjectByType<BossController>();
+        if (bossController != null)
+            bossHealth = bossController.health;
     }
 }
