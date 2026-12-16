@@ -134,7 +134,7 @@ public static class GameEndScreensSetup
         Undo.IncrementCurrentGroup();
         Undo.SetCurrentGroupName("Criar Telas de Fim");
 
-        canvasObject = CriarObjetoRaiz(
+        canvasObject = EditorUIFactory.CriarObjetoRaiz(
             CanvasName,
             typeof(RectTransform),
             typeof(Canvas),
@@ -150,7 +150,7 @@ public static class GameEndScreensSetup
         scaler.referenceResolution = new Vector2(1920f, 1080f);
         scaler.matchWidthOrHeight = 0.5f;
 
-        GameObject background = CriarImagem(
+        GameObject background = EditorUIFactory.CriarImagem(
             "DimBackground",
             canvasObject.transform,
             BackgroundColor,
@@ -217,24 +217,24 @@ public static class GameEndScreensSetup
         out Button primaryButton,
         out Button secondaryButton)
     {
-        CriarTexto("Title", parent, font, title, 54f, AccentColor,
+        EditorUIFactory.CriarTexto("Title", parent, font, title, 54f, AccentColor,
             TextAlignmentOptions.Center, FontStyles.Bold, new Vector2(0f, 148f), new Vector2(660f, 82f));
-        CriarTexto("Subtitle", parent, font, subtitle, 21f, Color.white,
+        EditorUIFactory.CriarTexto("Subtitle", parent, font, subtitle, 21f, Color.white,
             TextAlignmentOptions.Center, FontStyles.Normal, new Vector2(0f, 72f), new Vector2(660f, 48f));
-        CriarImagem("TitleAccent", parent, AccentColor, false,
+        EditorUIFactory.CriarImagem("TitleAccent", parent, AccentColor, false,
             new Vector2(0f, 25f), new Vector2(96f, 4f));
 
-        primaryButton = CriarBotao(parent, primaryName, primaryLabel, font,
-            MainButtonColor, new Vector2(0f, -72f), new Vector2(410f, 68f));
-        secondaryButton = CriarBotao(parent, secondaryName, secondaryLabel, font,
-            SecondaryButtonColor, new Vector2(0f, -158f), new Vector2(410f, 68f));
+        primaryButton = EditorUIFactory.CriarBotao(parent, primaryName, primaryLabel, font,
+            MainButtonColor, AccentColor, new Vector2(0f, -72f), new Vector2(410f, 68f), 22f);
+        secondaryButton = EditorUIFactory.CriarBotao(parent, secondaryName, secondaryLabel, font,
+            SecondaryButtonColor, AccentColor, new Vector2(0f, -158f), new Vector2(410f, 68f), 22f);
     }
 
     private static GameObject CriarPainel(Transform parent, string name)
     {
-        GameObject panel = CriarObjetoUI(name, parent, typeof(Image));
+        GameObject panel = EditorUIFactory.CriarObjetoUI(name, parent, typeof(Image));
         RectTransform rect = panel.GetComponent<RectTransform>();
-        DefinirRectCentral(rect, Vector2.zero, new Vector2(760f, 520f));
+        EditorUIFactory.DefinirRectCentral(rect, Vector2.zero, new Vector2(760f, 520f));
 
         Image image = panel.GetComponent<Image>();
         image.color = PanelColor;
@@ -244,123 +244,6 @@ public static class GameEndScreensSetup
         outline.effectColor = new Color32(33, 70, 91, 210);
         outline.effectDistance = new Vector2(1f, -1f);
         return panel;
-    }
-
-    private static Button CriarBotao(
-        Transform parent,
-        string name,
-        string label,
-        TMP_FontAsset font,
-        Color color,
-        Vector2 position,
-        Vector2 size)
-    {
-        GameObject buttonObject = CriarObjetoUI(name, parent, typeof(Image), typeof(Button));
-        RectTransform buttonRect = buttonObject.GetComponent<RectTransform>();
-        DefinirRectCentral(buttonRect, position, size);
-
-        Image image = buttonObject.GetComponent<Image>();
-        image.color = color;
-
-        Button button = buttonObject.GetComponent<Button>();
-        button.targetGraphic = image;
-        button.navigation = new Navigation { mode = Navigation.Mode.Automatic };
-
-        ColorBlock colors = button.colors;
-        colors.normalColor = color;
-        colors.highlightedColor = Color.Lerp(color, AccentColor, 0.22f);
-        colors.selectedColor = colors.highlightedColor;
-        colors.pressedColor = Color.Lerp(color, Color.black, 0.25f);
-        colors.disabledColor = new Color(color.r, color.g, color.b, 0.45f);
-        colors.colorMultiplier = 1f;
-        button.colors = colors;
-
-        TextMeshProUGUI text = CriarTexto(label, buttonObject.transform, font, label, 22f,
-            Color.white, TextAlignmentOptions.Center, FontStyles.Bold, Vector2.zero, Vector2.zero);
-        text.rectTransform.anchorMin = Vector2.zero;
-        text.rectTransform.anchorMax = Vector2.one;
-        text.rectTransform.offsetMin = new Vector2(12f, 0f);
-        text.rectTransform.offsetMax = new Vector2(-12f, 0f);
-        return button;
-    }
-
-    private static TextMeshProUGUI CriarTexto(
-        string objectName,
-        Transform parent,
-        TMP_FontAsset font,
-        string content,
-        float fontSize,
-        Color color,
-        TextAlignmentOptions alignment,
-        FontStyles style,
-        Vector2 position,
-        Vector2 size)
-    {
-        GameObject textObject = CriarObjetoUI(
-            objectName,
-            parent,
-            typeof(CanvasRenderer),
-            typeof(TextMeshProUGUI));
-        RectTransform rect = textObject.GetComponent<RectTransform>();
-        DefinirRectCentral(rect, position, size);
-
-        TextMeshProUGUI text = textObject.GetComponent<TextMeshProUGUI>();
-        text.font = font;
-        text.text = content;
-        text.fontSize = fontSize;
-        text.color = color;
-        text.alignment = alignment;
-        text.fontStyle = style;
-        text.textWrappingMode = TextWrappingModes.NoWrap;
-        text.raycastTarget = false;
-        return text;
-    }
-
-    private static Image CriarImagem(
-        string name,
-        Transform parent,
-        Color color,
-        bool stretch,
-        Vector2 position,
-        Vector2 size)
-    {
-        GameObject imageObject = CriarObjetoUI(name, parent, typeof(Image));
-        RectTransform rect = imageObject.GetComponent<RectTransform>();
-        if (stretch)
-        {
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.one;
-            rect.offsetMin = Vector2.zero;
-            rect.offsetMax = Vector2.zero;
-        }
-        else
-        {
-            DefinirRectCentral(rect, position, size);
-        }
-
-        Image image = imageObject.GetComponent<Image>();
-        image.color = color;
-        image.raycastTarget = false;
-        return image;
-    }
-
-    private static GameObject CriarObjetoUI(string name, Transform parent, params Type[] components)
-    {
-        Type[] types = new Type[components.Length + 1];
-        types[0] = typeof(RectTransform);
-        Array.Copy(components, 0, types, 1, components.Length);
-
-        GameObject child = new GameObject(name, types);
-        Undo.RegisterCreatedObjectUndo(child, "Criar " + name);
-        Undo.SetTransformParent(child.transform, parent, "Organizar " + name);
-        return child;
-    }
-
-    private static GameObject CriarObjetoRaiz(string name, params Type[] components)
-    {
-        GameObject root = new GameObject(name, components);
-        Undo.RegisterCreatedObjectUndo(root, "Criar " + name);
-        return root;
     }
 
     private static void GarantirEventSystem(Scene scene)
@@ -391,15 +274,6 @@ public static class GameEndScreensSetup
         {
             Undo.AddComponent<InputSystemUIInputModule>(eventSystem.gameObject);
         }
-    }
-
-    private static void DefinirRectCentral(RectTransform rect, Vector2 position, Vector2 size)
-    {
-        rect.anchorMin = new Vector2(0.5f, 0.5f);
-        rect.anchorMax = new Vector2(0.5f, 0.5f);
-        rect.pivot = new Vector2(0.5f, 0.5f);
-        rect.anchoredPosition = position;
-        rect.sizeDelta = size;
     }
 
     private static GameObject EncontrarRaiz(Scene scene, string name)

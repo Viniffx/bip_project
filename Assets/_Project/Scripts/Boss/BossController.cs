@@ -5,6 +5,11 @@ using UnityEngine.InputSystem;
 [DisallowMultipleComponent]
 public class BossController : MonoBehaviour, IStunnable
 {
+    private const float PhaseTwoHealthThreshold = 0.5f;
+    private const int DebugDamageAmount = 50;
+    private const float MinimumWakeDistance = 0.1f;
+    private const float MinimumFacingDirectionSqrMagnitude = 0.0001f;
+
     public enum BossPhase
     {
         Phase1,
@@ -38,6 +43,9 @@ public class BossController : MonoBehaviour, IStunnable
 
     [Header("Invocacao")]
     public Transform[] summonPoints;
+
+    [Header("Depuracao")]
+    public bool debugLogs = false;
 
     public BossPhase Phase { get; private set; } = BossPhase.Phase1;
     public bool CanBeStunned { get; set; }
@@ -79,18 +87,25 @@ public class BossController : MonoBehaviour, IStunnable
         currentState?.Tick();
 
 #if UNITY_EDITOR
+        ProcessEditorDebugInput();
+#endif
+    }
+
+#if UNITY_EDITOR
+    private void ProcessEditorDebugInput()
+    {
         Keyboard keyboard = Keyboard.current;
         if (keyboard != null)
         {
             if (keyboard.f1Key.wasPressedThisFrame)
                 Wake();
             if (keyboard.f2Key.wasPressedThisFrame && health != null)
-                health.TakeDamage(50);
+                health.TakeDamage(DebugDamageAmount);
             if (keyboard.f3Key.wasPressedThisFrame)
                 TryStun();
         }
-#endif
     }
+#endif
 
     public void ChangeState(IState state)
     {
@@ -100,7 +115,8 @@ public class BossController : MonoBehaviour, IStunnable
         string previousName = currentState?.GetType().Name ?? "None";
         currentState?.Exit();
         currentState = state;
-        Debug.Log($"Boss: {previousName} -> {currentState.GetType().Name}");
+        if (debugLogs)
+            Debug.Log($"Boss: {previousName} -> {currentState.GetType().Name}");
         currentState.Enter();
     }
 
@@ -128,7 +144,7 @@ public class BossController : MonoBehaviour, IStunnable
 
     private void OnValidate()
     {
-        wakeDistance = Mathf.Max(0.1f, wakeDistance);
+        wakeDistance = Mathf.Max(MinimumWakeDistance, wakeDistance);
     }
 
     private void OnHealthChanged(int current, int maxHealth)
@@ -136,7 +152,7 @@ public class BossController : MonoBehaviour, IStunnable
         if (Phase != BossPhase.Phase1 || maxHealth <= 0)
             return;
 
-        if (current <= maxHealth * 0.5f)
+        if (current <= maxHealth * PhaseTwoHealthThreshold)
         {
             Phase = BossPhase.Phase2;
             ChangeState(new RoarState(this));
@@ -163,7 +179,7 @@ public class BossController : MonoBehaviour, IStunnable
 
         Vector3 direction = player.position - transform.position;
         direction.y = 0f;
-        if (direction.sqrMagnitude <= 0.0001f)
+        if (direction.sqrMagnitude <= MinimumFacingDirectionSqrMagnitude)
             return;
 
         transform.rotation = Quaternion.LookRotation(direction.normalized);

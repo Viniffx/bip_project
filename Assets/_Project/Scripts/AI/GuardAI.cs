@@ -1,11 +1,14 @@
-using System;
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
 
 [RequireComponent(typeof(NavMeshAgent))]
 public class GuardAI : MonoBehaviour
 {
+    private const float DestinationChangeThreshold = 0.01f;
+    private const float PlayerSearchInterval = 1f;
+    private const float MinimumWaypointReachDistance = 0.01f;
+    private const float MinimumAttackInterval = 0.01f;
+
     public enum GuardState
     {
         Patrol,
@@ -47,6 +50,9 @@ public class GuardAI : MonoBehaviour
     public float attackExitRange = 2.5f;
     public int attackDamage = 10;
     public float attackInterval = 1.5f;
+
+    [Header("Depuracao")]
+    public bool debugLogs = false;
 
     public GuardState State { get; private set; } = GuardState.Patrol;
 
@@ -100,7 +106,13 @@ public class GuardAI : MonoBehaviour
 
         stateElapsed += Time.deltaTime;
         AtualizarReferenciaPlayer();
-        bool seesPlayer = VePlayer();
+        bool seesPlayer = GuardPerception.CanSeePlayer(
+            transform,
+            player,
+            visionRange,
+            visionAngle,
+            eyeHeight,
+            obstacleMask);
         if (seesPlayer)
         {
             lastSeenPosition = player.position;
@@ -266,48 +278,8 @@ public class GuardAI : MonoBehaviour
                 agent.ResetPath();
         }
 
-        Debug.Log($"{name}: {previous} -> {next}", this);
-    }
-
-    private bool VePlayer()
-    {
-        if (player == null || !player.gameObject.activeInHierarchy)
-            return false;
-
-        Vector3 flatDirection = player.position - transform.position;
-        flatDirection.y = 0f;
-        float distance = flatDirection.magnitude;
-        if (distance > visionRange || distance <= Mathf.Epsilon)
-            return false;
-
-        Vector3 flatForward = transform.forward;
-        flatForward.y = 0f;
-        if (flatForward.sqrMagnitude <= Mathf.Epsilon)
-            return false;
-
-        float angle = Vector3.Angle(flatForward.normalized, flatDirection / distance);
-        if (angle > visionAngle * 0.5f)
-            return false;
-
-        Vector3 eyes = transform.position + Vector3.up * eyeHeight;
-        Vector3 target = player.position + Vector3.up * eyeHeight;
-        int mask = obstacleMask.value;
-        int playerLayer = LayerMask.NameToLayer("Player");
-        if (playerLayer >= 0)
-            mask &= ~(1 << playerLayer);
-
-        if (!Physics.Linecast(
-                eyes,
-                target,
-                out RaycastHit hit,
-                mask,
-                QueryTriggerInteraction.Ignore))
-            return true;
-
-        Transform hitTransform = hit.transform;
-        return hitTransform == player ||
-               hitTransform.IsChildOf(player) ||
-               player.IsChildOf(hitTransform);
+        if (debugLogs)
+            Debug.Log($"{name}: {previous} -> {next}", this);
     }
 
     private void MoverPara(Vector3 destination, float speed)
@@ -326,7 +298,8 @@ public class GuardAI : MonoBehaviour
         }
 
         agent.isStopped = false;
-        if (hasDestination && (requestedDestination - destination).sqrMagnitude < 0.01f)
+        if (hasDestination &&
+            (requestedDestination - destination).sqrMagnitude < DestinationChangeThreshold)
             return;
 
         if (!agent.SetDestination(destination))
@@ -409,15 +382,7 @@ public class GuardAI : MonoBehaviour
     {
         if (patrolRoute == null)
         {
-            string routeName = name == "Sentinela_A"
-                ? "Route_A"
-                : name == "Sentinela_B"
-                    ? "Route_B"
-                    : null;
-
-            GameObject patio = routeName != null ? GameObject.Find("Zona2_Patio") : null;
-            if (patio != null)
-                patrolRoute = patio.transform.Find(routeName);
+            patrolRoute = GuardRouteResolver.FindPatrolRoute(name);
         }
 
         if (waypoints != null && waypoints.Length > 0)
@@ -425,16 +390,7 @@ public class GuardAI : MonoBehaviour
 
         if (patrolRoute != null)
         {
-            List<Transform> routePoints = new List<Transform>();
-            foreach (Transform child in patrolRoute)
-            {
-                if (child.name.StartsWith("WP_", StringComparison.Ordinal))
-                    routePoints.Add(child);
-            }
-
-            routePoints.Sort((left, right) =>
-                StringComparer.Ordinal.Compare(left.name, right.name));
-            waypoints = routePoints.ToArray();
+            waypoints = GuardRouteResolver.CollectWaypoints(patrolRoute);
         }
 
         if (waypoints == null || waypoints.Length == 0)
@@ -457,7 +413,7 @@ public class GuardAI : MonoBehaviour
         if (playerSearchElapsed > 0f)
             return;
 
-        playerSearchElapsed = 1f;
+        playerSearchElapsed = PlayerSearchInterval;
         ProcurarPlayer();
     }
 
@@ -488,7 +444,7 @@ public class GuardAI : MonoBehaviour
         eyeHeight = Mathf.Max(0f, eyeHeight);
         patrolSpeed = Mathf.Max(0f, patrolSpeed);
         chaseSpeed = Mathf.Max(0f, chaseSpeed);
-        waypointReachDistance = Mathf.Max(0.01f, waypointReachDistance);
+        waypointReachDistance = Mathf.Max(MinimumWaypointReachDistance, waypointReachDistance);
         rotationSpeed = Mathf.Max(0f, rotationSpeed);
         suspiciousChaseDelay = Mathf.Max(0f, suspiciousChaseDelay);
         suspiciousReturnDelay = Mathf.Max(0f, suspiciousReturnDelay);
@@ -496,34 +452,11 @@ public class GuardAI : MonoBehaviour
         attackRange = Mathf.Max(0f, attackRange);
         attackExitRange = Mathf.Max(attackRange, attackExitRange);
         attackDamage = Mathf.Max(0, attackDamage);
-        attackInterval = Mathf.Max(0.01f, attackInterval);
+        attackInterval = Mathf.Max(MinimumAttackInterval, attackInterval);
     }
 
     private void OnDrawGizmosSelected()
     {
-        Gizmos.color = Color.yellow;
-        Vector3 eyes = transform.position + Vector3.up * eyeHeight;
-        Vector3 forward = transform.forward;
-        forward.y = 0f;
-        if (forward.sqrMagnitude <= Mathf.Epsilon)
-            forward = Vector3.forward;
-        forward.Normalize();
-
-        float halfAngle = visionAngle * 0.5f;
-        const int segments = 24;
-        Vector3 previousPoint = eyes +
-            Quaternion.AngleAxis(-halfAngle, Vector3.up) * forward * visionRange;
-        Gizmos.DrawLine(eyes, previousPoint);
-
-        for (int i = 1; i <= segments; i++)
-        {
-            float angle = Mathf.Lerp(-halfAngle, halfAngle, i / (float)segments);
-            Vector3 direction = Quaternion.AngleAxis(angle, Vector3.up) * forward;
-            Vector3 point = eyes + direction * visionRange;
-            Gizmos.DrawLine(previousPoint, point);
-            previousPoint = point;
-        }
-
-        Gizmos.DrawLine(eyes, previousPoint);
+        GuardVisionGizmo.Draw(transform, eyeHeight, visionAngle, visionRange);
     }
 }
