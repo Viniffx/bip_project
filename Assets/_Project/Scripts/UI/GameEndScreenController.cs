@@ -20,8 +20,10 @@ public class GameEndScreenController : MonoBehaviour
     [Header("Botões")]
     public Button retryButton;
     public Button gameOverQuitButton;
+    public Button gameOverReturnToMenuButton;
     public Button playAgainButton;
     public Button victoryQuitButton;
+    public Button victoryReturnToMenuButton;
 
     private bool endScreenShown;
     private Health bossHealth;
@@ -70,6 +72,19 @@ public class GameEndScreenController : MonoBehaviour
             victoryQuitButton.onClick.RemoveListener(SairDoJogo);
             victoryQuitButton.onClick.AddListener(SairDoJogo);
         }
+
+        if (gameOverReturnToMenuButton != null)
+        {
+            gameOverReturnToMenuButton.onClick.RemoveListener(VoltarAoInicio);
+            gameOverReturnToMenuButton.onClick.AddListener(VoltarAoInicio);
+        }
+
+        if (victoryReturnToMenuButton != null)
+        {
+            victoryReturnToMenuButton.onClick.RemoveListener(VoltarAoInicio);
+            victoryReturnToMenuButton.onClick.AddListener(VoltarAoInicio);
+        }
+
         if (QuestFlags.BossDefeated)
             MostrarVitoria();
     }
@@ -88,6 +103,10 @@ public class GameEndScreenController : MonoBehaviour
             gameOverQuitButton.onClick.RemoveListener(SairDoJogo);
         if (victoryQuitButton != null)
             victoryQuitButton.onClick.RemoveListener(SairDoJogo);
+        if (gameOverReturnToMenuButton != null)
+            gameOverReturnToMenuButton.onClick.RemoveListener(VoltarAoInicio);
+        if (victoryReturnToMenuButton != null)
+            victoryReturnToMenuButton.onClick.RemoveListener(VoltarAoInicio);
     }
 
     private void MostrarGameOver()
@@ -167,6 +186,14 @@ public class GameEndScreenController : MonoBehaviour
 #else
         Application.Quit();
 #endif
+    }
+
+    private void VoltarAoInicio()
+    {
+        Time.timeScale = 1f;
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+        SceneManager.LoadScene("MainMenu", LoadSceneMode.Single);
     }
 
     private void ResolverReferenciasDoJogador()

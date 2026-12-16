@@ -21,7 +21,7 @@ public class StunState : BossState
 
     protected override void OnTick()
     {
-        if (time >= BossStateTuning.StunDuration)
+        if (elapsedTime >= BossStateTuning.StunDuration)
             Go(new ChaseState(boss));
     }
 

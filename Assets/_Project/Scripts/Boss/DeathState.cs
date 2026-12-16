@@ -16,7 +16,7 @@ public class DeathState : BossState
             boss.animator.SetTrigger("Death");
 
         bool firstDefeat = !QuestFlags.BossDefeated;
-        QuestFlags.BossDefeated = true;
+        QuestFlags.MarkBossDefeated();
 
         if (firstDefeat && boss.corePrefab != null)
         {

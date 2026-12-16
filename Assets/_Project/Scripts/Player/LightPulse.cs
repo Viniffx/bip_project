@@ -2,6 +2,8 @@ using UnityEngine;
 
 public class LightPulse : MonoBehaviour
 {
+    private const float MinimumLifetimeSeconds = 0.01f;
+
     [Header("Pulso de Luz")]
     public int damage = 15;
     public float lifetime = 3f;
@@ -10,7 +12,7 @@ public class LightPulse : MonoBehaviour
 
     private void Start()
     {
-        Destroy(gameObject, Mathf.Max(0.01f, lifetime));
+        Destroy(gameObject, Mathf.Max(MinimumLifetimeSeconds, lifetime));
     }
 
     private void OnTriggerEnter(Collider other)

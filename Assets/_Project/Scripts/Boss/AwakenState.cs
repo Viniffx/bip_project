@@ -20,7 +20,7 @@ public class AwakenState : BossState
 
     protected override void OnTick()
     {
-        if (time >= boss.awakenTime)
+        if (elapsedTime >= boss.awakenTime)
             Go(new ChaseState(boss));
     }
 

@@ -22,13 +22,13 @@ public class ShieldBashState : BossState
     {
         boss.FacePlayer();
 
-        if (!hasHit && time >= BossStateTuning.ShieldBashHitTime)
+        if (!hasHit && elapsedTime >= BossStateTuning.ShieldBashHitTime)
         {
             boss.HitPlayer(boss.shieldDamage, BossStateTuning.ShieldHitRange);
             hasHit = true;
         }
 
-        if (time >= BossStateTuning.ShieldBashDuration)
+        if (elapsedTime >= BossStateTuning.ShieldBashDuration)
             Go(new ChaseState(boss));
     }
 

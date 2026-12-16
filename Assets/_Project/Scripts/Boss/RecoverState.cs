@@ -16,7 +16,7 @@ public class RecoverState : BossState
 
     protected override void OnTick()
     {
-        if (time >= BossStateTuning.RecoverDuration)
+        if (elapsedTime >= BossStateTuning.RecoverDuration)
             Go(new ChaseState(boss));
     }
 

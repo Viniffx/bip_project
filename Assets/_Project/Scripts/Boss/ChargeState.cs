@@ -36,7 +36,7 @@ public class ChargeState : BossState
         if (!hasStartedCharge)
         {
             boss.FacePlayer();
-            if (time < AimDuration)
+            if (elapsedTime < AimDuration)
                 return;
 
             chargeDirection = boss.player != null
@@ -52,7 +52,7 @@ public class ChargeState : BossState
                 boss.navMeshAgent.isStopped = false;
         }
 
-        if (time < AimDuration + ChargeDuration)
+        if (elapsedTime < AimDuration + ChargeDuration)
         {
             if (boss.navMeshAgent != null && boss.navMeshAgent.isOnNavMesh)
                 boss.navMeshAgent.Move(chargeDirection * boss.chargeSpeed * Time.deltaTime);

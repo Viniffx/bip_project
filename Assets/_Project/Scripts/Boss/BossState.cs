@@ -3,7 +3,7 @@ using UnityEngine;
 public abstract class BossState : IState
 {
     protected readonly BossController boss;
-    public float time;
+    protected float elapsedTime;
 
     protected BossState(BossController boss)
     {
@@ -14,7 +14,7 @@ public abstract class BossState : IState
 
     public void Tick()
     {
-        time += Time.deltaTime;
+        elapsedTime += Time.deltaTime;
         OnTick();
     }
 

@@ -39,7 +39,7 @@ public class NucleoPickup : MonoBehaviour
         if (!dialogueUI.ShowMessage("Núcleo Aurora", "Núcleo Aurora recuperado."))
             return;
 
-        QuestFlags.HasAuroraCore = true;
+        QuestFlags.CollectAuroraCore();
         Destroy(gameObject);
     }
 

@@ -47,7 +47,7 @@ public class SpikeRainState : BossState
 
     protected override void OnTick()
     {
-        if (time >= BossStateTuning.SpikeRainDuration)
+        if (elapsedTime >= BossStateTuning.SpikeRainDuration)
             Go(new ChaseState(boss));
     }
 

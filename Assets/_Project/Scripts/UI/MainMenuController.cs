@@ -9,9 +9,13 @@ public class MainMenuController : MonoBehaviour
     [Header("Referencias")]
     public GameObject mainPanel;
     public GameObject controlsPanel;
+    public GameObject creditsPanel;
     public Button startButton;
     public Button controlsButton;
+    public Button creditsButton;
+    public Button quitButton;
     public Button backButton;
+    public Button closeCreditsButton;
 
     [Header("Cena")]
     public string gameplaySceneName = "SampleScene";
@@ -43,13 +47,7 @@ public class MainMenuController : MonoBehaviour
 
     private void Awake()
     {
-        if (mainPanel != null)
-            mainPanel.SetActive(true);
-        if (controlsPanel != null)
-            controlsPanel.SetActive(false);
-
-        Cursor.lockState = CursorLockMode.None;
-        Cursor.visible = true;
+        MostrarPainelInicial();
     }
 
     private void OnEnable()
@@ -58,12 +56,22 @@ public class MainMenuController : MonoBehaviour
             startButton.onClick.AddListener(StartGame);
         if (controlsButton != null)
             controlsButton.onClick.AddListener(ShowControls);
+        if (creditsButton != null)
+            creditsButton.onClick.AddListener(OpenCredits);
+        if (quitButton != null)
+            quitButton.onClick.AddListener(QuitGame);
         if (backButton != null)
             backButton.onClick.AddListener(ShowMainMenu);
+        if (closeCreditsButton != null)
+            closeCreditsButton.onClick.AddListener(CloseCredits);
     }
 
     private void Start()
     {
+        Time.timeScale = 1f;
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+
         if (startButton != null && EventSystem.current != null)
             EventSystem.current.SetSelectedGameObject(startButton.gameObject);
     }
@@ -74,11 +82,17 @@ public class MainMenuController : MonoBehaviour
             startButton.onClick.RemoveListener(StartGame);
         if (controlsButton != null)
             controlsButton.onClick.RemoveListener(ShowControls);
+        if (creditsButton != null)
+            creditsButton.onClick.RemoveListener(OpenCredits);
+        if (quitButton != null)
+            quitButton.onClick.RemoveListener(QuitGame);
         if (backButton != null)
             backButton.onClick.RemoveListener(ShowMainMenu);
+        if (closeCreditsButton != null)
+            closeCreditsButton.onClick.RemoveListener(CloseCredits);
     }
 
-    private void StartGame()
+    public void StartGame()
     {
         if (string.IsNullOrWhiteSpace(gameplaySceneName))
         {
@@ -86,28 +100,69 @@ public class MainMenuController : MonoBehaviour
             return;
         }
 
+        QuestFlags.ResetForNewRun();
         SceneManager.LoadScene(gameplaySceneName, LoadSceneMode.Single);
+    }
+
+    public void OpenCredits()
+    {
+        DefinirAtivo(mainPanel, false);
+        DefinirAtivo(controlsPanel, false);
+        DefinirAtivo(creditsPanel, true);
+        Selecionar(closeCreditsButton);
+    }
+
+    public void CloseCredits()
+    {
+        DefinirAtivo(creditsPanel, false);
+        DefinirAtivo(controlsPanel, false);
+        DefinirAtivo(mainPanel, true);
+        Selecionar(creditsButton);
+    }
+
+    public void QuitGame()
+    {
+        Application.Quit();
+
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;
+#endif
     }
 
     private void ShowControls()
     {
-        if (mainPanel != null)
-            mainPanel.SetActive(false);
-        if (controlsPanel != null)
-            controlsPanel.SetActive(true);
-
-        if (backButton != null && EventSystem.current != null)
-            EventSystem.current.SetSelectedGameObject(backButton.gameObject);
+        DefinirAtivo(mainPanel, false);
+        DefinirAtivo(creditsPanel, false);
+        DefinirAtivo(controlsPanel, true);
+        Selecionar(backButton);
     }
 
     private void ShowMainMenu()
     {
-        if (controlsPanel != null)
-            controlsPanel.SetActive(false);
-        if (mainPanel != null)
-            mainPanel.SetActive(true);
+        DefinirAtivo(controlsPanel, false);
+        DefinirAtivo(creditsPanel, false);
+        DefinirAtivo(mainPanel, true);
+        Selecionar(controlsButton);
+    }
 
-        if (controlsButton != null && EventSystem.current != null)
-            EventSystem.current.SetSelectedGameObject(controlsButton.gameObject);
+    private void MostrarPainelInicial()
+    {
+        DefinirAtivo(mainPanel, true);
+        DefinirAtivo(controlsPanel, false);
+        DefinirAtivo(creditsPanel, false);
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+    }
+
+    private static void DefinirAtivo(GameObject panel, bool ativo)
+    {
+        if (panel != null)
+            panel.SetActive(ativo);
+    }
+
+    private static void Selecionar(Selectable selectable)
+    {
+        if (selectable != null && EventSystem.current != null)
+            EventSystem.current.SetSelectedGameObject(selectable.gameObject);
     }
 }

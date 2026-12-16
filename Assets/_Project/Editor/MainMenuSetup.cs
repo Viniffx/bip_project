@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.IO;
 using TMPro;
@@ -22,9 +21,10 @@ public static class MainMenuSetup
     private static readonly Color AccentColor = new Color32(55, 211, 232, 255);
     private static readonly Color MainButtonColor = new Color32(16, 113, 132, 255);
     private static readonly Color SecondaryButtonColor = new Color32(21, 48, 69, 255);
+    private static readonly Vector2 StandardButtonSize = new Vector2(430f, 68f);
 
     [MenuItem("bip_project/Tela Inicial/Criar ou Atualizar Cena")]
-    private static void CriarOuAtualizarCena()
+    internal static void CriarOuAtualizarCena()
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode)
         {
@@ -78,6 +78,9 @@ public static class MainMenuSetup
             return;
         }
 
+        if (!AtualizarInterface(menuScene, canvasObject, controller))
+            return;
+
         GarantirCameraDeMenu(menuScene);
         EditorSceneManager.MarkSceneDirty(menuScene);
         if (!EditorSceneManager.SaveScene(menuScene, MenuScenePath))
@@ -93,7 +96,7 @@ public static class MainMenuSetup
         AssetDatabase.Refresh();
 
         Selection.activeGameObject = canvasObject;
-        Debug.Log("Tela inicial configurada. MainMenu foi definida como primeira cena de Build Settings.");
+        Debug.Log("Tela inicial atualizada. MainMenu foi definida como primeira cena de Build Settings.");
     }
 
     [MenuItem("bip_project/Tela Inicial/Criar ou Atualizar Cena", true)]
@@ -122,14 +125,6 @@ public static class MainMenuSetup
 
     private static MainMenuController CriarInterface(Scene scene, out GameObject canvasObject)
     {
-        TMP_FontAsset font = TMP_Settings.GetFontAsset();
-        if (font == null)
-            font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(
-                "Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset");
-
-        if (font == null)
-            throw new InvalidOperationException("Não foi encontrada uma fonte TMP para a tela inicial.");
-
         Undo.IncrementCurrentGroup();
         Undo.SetCurrentGroupName("Criar Tela Inicial");
 
@@ -151,24 +146,292 @@ public static class MainMenuSetup
         EditorUIFactory.CriarImagem(
             "Background", canvasObject.transform, BackgroundColor, true, Vector2.zero, Vector2.one);
 
-        GameObject mainPanel = CriarPainel(canvasObject.transform, "MainMenuPanel", new Vector2(700f, 680f));
-        EditorUIFactory.CriarTexto("Title", mainPanel.transform, font, "BIP", 88f, AccentColor,
-            TextAlignmentOptions.Center, FontStyles.Bold, new Vector2(0f, 225f), new Vector2(600f, 110f));
-        EditorUIFactory.CriarTexto("Subtitle", mainPanel.transform, font, "AVENTURA DE AÇÃO", 18f, Color.white,
-            TextAlignmentOptions.Center, FontStyles.Normal, new Vector2(0f, 160f), new Vector2(580f, 36f));
-        EditorUIFactory.CriarImagem("TitleAccent", mainPanel.transform, AccentColor, false,
-            new Vector2(0f, 115f), new Vector2(96f, 4f));
+        MainMenuController controller = Undo.AddComponent<MainMenuController>(canvasObject);
+        Undo.RecordObject(controller, "Configurar controlador da Tela Inicial");
+        controller.gameplaySceneName = "SampleScene";
+        EditorUtility.SetDirty(controller);
 
-        Button startButton = EditorUIFactory.CriarBotao(mainPanel.transform, "StartButton", "Iniciar Jogo",
-            font, MainButtonColor, AccentColor, new Vector2(0f, 12f), new Vector2(410f, 76f));
-        Button controlsButton = EditorUIFactory.CriarBotao(mainPanel.transform, "ControlsButton", "Controles",
-            font, SecondaryButtonColor, AccentColor, new Vector2(0f, -88f), new Vector2(410f, 76f));
+        EditorSceneManager.MarkSceneDirty(scene);
+        return controller;
+    }
 
-        GameObject controlsPanel = CriarPainel(canvasObject.transform, "ControlsPanel", new Vector2(1020f, 850f));
-        EditorUIFactory.CriarTexto("ControlsTitle", controlsPanel.transform, font, "CONTROLES", 42f, AccentColor,
-            TextAlignmentOptions.Center, FontStyles.Bold, new Vector2(0f, 345f), new Vector2(900f, 58f));
-        EditorUIFactory.CriarTexto("ControlsSubtitle", controlsPanel.transform, font, "AÇÕES DO BIP", 17f, Color.white,
-            TextAlignmentOptions.Center, FontStyles.Normal, new Vector2(0f, 295f), new Vector2(900f, 32f));
+    private static bool AtualizarInterface(
+        Scene scene,
+        GameObject canvasObject,
+        MainMenuController controller)
+    {
+        TMP_FontAsset font = TMP_Settings.GetFontAsset();
+        if (font == null)
+            font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(
+                "Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset");
+
+        if (font == null)
+        {
+            EditorUtility.DisplayDialog(
+                "Tela Inicial",
+                "Não foi encontrada uma fonte TMP para a tela inicial.",
+                "OK");
+            return false;
+        }
+
+        Canvas canvas = canvasObject.GetComponent<Canvas>();
+        if (canvas == null)
+            canvas = Undo.AddComponent<Canvas>(canvasObject);
+        Undo.RecordObject(canvas, "Configurar Canvas da Tela Inicial");
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+
+        CanvasScaler scaler = canvasObject.GetComponent<CanvasScaler>();
+        if (scaler == null)
+            scaler = Undo.AddComponent<CanvasScaler>(canvasObject);
+        Undo.RecordObject(scaler, "Configurar escala da Tela Inicial");
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920f, 1080f);
+        scaler.matchWidthOrHeight = 0.5f;
+
+        if (canvasObject.GetComponent<GraphicRaycaster>() == null)
+            Undo.AddComponent<GraphicRaycaster>(canvasObject);
+
+        GameObject mainPanel = EncontrarPainel(
+            canvasObject,
+            controller.mainPanel,
+            "MainMenuPanel",
+            new Vector2(1000f, 700f));
+
+        AjustarPainel(mainPanel, new Vector2(1000f, 700f));
+        GarantirTexto(mainPanel.transform, "Title", font, "BIP: A Última Centelha", 66f,
+            AccentColor, TextAlignmentOptions.Center, FontStyles.Bold,
+            new Vector2(0f, 238f), new Vector2(940f, 100f));
+        GarantirTexto(mainPanel.transform, "Subtitle", font, "beta 0.9", 20f,
+            Color.white, TextAlignmentOptions.Center, FontStyles.Normal,
+            new Vector2(0f, 174f), new Vector2(900f, 38f));
+        GarantirImagem(mainPanel.transform, "TitleAccent", AccentColor,
+            new Vector2(0f, 138f), new Vector2(96f, 4f));
+
+        Button startButton = GarantirBotao(mainPanel.transform, "StartButton", "Iniciar",
+            font, MainButtonColor, new Vector2(0f, 48f), StandardButtonSize);
+        Button controlsButton = GarantirBotao(mainPanel.transform, "ControlsButton", "Controles",
+            font, SecondaryButtonColor, new Vector2(0f, -40f), StandardButtonSize);
+        Button creditsButton = GarantirBotao(mainPanel.transform, "CreditsButton", "Créditos",
+            font, SecondaryButtonColor, new Vector2(0f, -128f), StandardButtonSize);
+        Button quitButton = GarantirBotao(mainPanel.transform, "QuitButton", "Sair",
+            font, SecondaryButtonColor, new Vector2(0f, -216f), StandardButtonSize);
+
+        GameObject controlsPanel = EncontrarPainel(
+            canvasObject,
+            controller.controlsPanel,
+            "ControlsPanel",
+            new Vector2(1020f, 850f));
+        AjustarPainel(controlsPanel, new Vector2(1020f, 850f));
+        if (controlsPanel.transform.childCount == 0)
+            CriarConteudoControles(controlsPanel.transform, font);
+        Button backButton = GarantirBotao(controlsPanel.transform, "BackButton", "Voltar", font,
+            SecondaryButtonColor, new Vector2(0f, -350f), StandardButtonSize);
+
+        GameObject creditsPanel = EncontrarPainel(
+            canvasObject,
+            controller.creditsPanel,
+            "CreditsPanel",
+            new Vector2(760f, 530f));
+        AjustarPainel(creditsPanel, new Vector2(760f, 530f));
+        GarantirTexto(creditsPanel.transform, "CreditsTitle", font, "CRÉDITOS", 42f,
+            AccentColor, TextAlignmentOptions.Center, FontStyles.Bold,
+            new Vector2(0f, 155f), new Vector2(680f, 62f));
+        GarantirTexto(creditsPanel.transform, "CreditsContent", font,
+            "BIP: A Última Centelha\nbeta 0.9", 24f, Color.white,
+            TextAlignmentOptions.Center, FontStyles.Normal,
+            new Vector2(0f, 30f), new Vector2(640f, 120f));
+        Button closeCreditsButton = GarantirBotao(creditsPanel.transform,
+            "CloseCreditsButton", "Voltar", font, SecondaryButtonColor,
+            new Vector2(0f, -160f), StandardButtonSize);
+
+        Undo.RecordObject(mainPanel, "Mostrar menu principal");
+        Undo.RecordObject(controlsPanel, "Ocultar painel de controles");
+        Undo.RecordObject(creditsPanel, "Ocultar painel de creditos");
+        mainPanel.SetActive(true);
+        controlsPanel.SetActive(false);
+        creditsPanel.SetActive(false);
+
+        Undo.RecordObject(controller, "Ligar botoes da Tela Inicial");
+        controller.mainPanel = mainPanel;
+        controller.controlsPanel = controlsPanel;
+        controller.creditsPanel = creditsPanel;
+        controller.startButton = startButton;
+        controller.controlsButton = controlsButton;
+        controller.creditsButton = creditsButton;
+        controller.quitButton = quitButton;
+        controller.backButton = backButton;
+        controller.closeCreditsButton = closeCreditsButton;
+        controller.gameplaySceneName = "SampleScene";
+        EditorUtility.SetDirty(controller);
+
+        GarantirEventSystem(scene);
+        EditorSceneManager.MarkSceneDirty(scene);
+        return true;
+    }
+
+    private static GameObject EncontrarPainel(
+        GameObject canvasObject,
+        GameObject referencia,
+        string name,
+        Vector2 size)
+    {
+        if (referencia != null)
+            return referencia;
+
+        Transform existing = canvasObject.transform.Find(name);
+        return existing != null
+            ? existing.gameObject
+            : CriarPainel(canvasObject.transform, name, size);
+    }
+
+    private static void AjustarPainel(GameObject panel, Vector2 size)
+    {
+        RectTransform rect = panel.GetComponent<RectTransform>();
+        if (rect == null)
+            return;
+
+        Undo.RecordObject(rect, "Ajustar painel da Tela Inicial");
+        rect.localScale = Vector3.one;
+        EditorUIFactory.DefinirRectCentral(rect, Vector2.zero, size);
+        EditorUtility.SetDirty(rect);
+    }
+
+    private static void GarantirTexto(
+        Transform parent,
+        string objectName,
+        TMP_FontAsset font,
+        string content,
+        float fontSize,
+        Color color,
+        TextAlignmentOptions alignment,
+        FontStyles style,
+        Vector2 position,
+        Vector2 size)
+    {
+        Transform child = parent.Find(objectName);
+        TextMeshProUGUI text = child != null ? child.GetComponent<TextMeshProUGUI>() : null;
+        if (text == null)
+        {
+            text = EditorUIFactory.CriarTexto(objectName, parent, font, content, fontSize,
+                color, alignment, style, position, size);
+            return;
+        }
+
+        Undo.RecordObject(text, "Atualizar texto da Tela Inicial");
+        Undo.RecordObject(text.rectTransform, "Ajustar texto da Tela Inicial");
+        text.font = font;
+        text.text = content;
+        text.fontSize = fontSize;
+        text.color = color;
+        text.alignment = alignment;
+        text.fontStyle = style;
+        text.textWrappingMode = TextWrappingModes.NoWrap;
+        text.raycastTarget = false;
+        EditorUIFactory.DefinirRectCentral(text.rectTransform, position, size);
+        EditorUtility.SetDirty(text);
+    }
+
+    private static void GarantirImagem(
+        Transform parent,
+        string objectName,
+        Color color,
+        Vector2 position,
+        Vector2 size)
+    {
+        Transform child = parent.Find(objectName);
+        Image image = child != null ? child.GetComponent<Image>() : null;
+        if (image == null)
+        {
+            EditorUIFactory.CriarImagem(objectName, parent, color, false, position, size);
+            return;
+        }
+
+        Undo.RecordObject(image, "Atualizar detalhe da Tela Inicial");
+        Undo.RecordObject(image.rectTransform, "Ajustar detalhe da Tela Inicial");
+        image.color = color;
+        image.raycastTarget = false;
+        EditorUIFactory.DefinirRectCentral(image.rectTransform, position, size);
+        EditorUtility.SetDirty(image);
+    }
+
+    private static Button GarantirBotao(
+        Transform parent,
+        string objectName,
+        string label,
+        TMP_FontAsset font,
+        Color color,
+        Vector2 position,
+        Vector2 size)
+    {
+        Transform child = parent.Find(objectName);
+        Button button = child != null ? child.GetComponent<Button>() : null;
+        if (button == null && child == null)
+        {
+            button = EditorUIFactory.CriarBotao(parent, objectName, label, font,
+                color, AccentColor, position, size);
+        }
+        else
+        {
+            if (button == null)
+                button = Undo.AddComponent<Button>(child.gameObject);
+
+            Undo.RecordObject(button, "Atualizar botao da Tela Inicial");
+            Undo.RecordObject(button.transform, "Ajustar botao da Tela Inicial");
+            RectTransform rect = button.GetComponent<RectTransform>();
+            rect.localScale = Vector3.one;
+            EditorUIFactory.DefinirRectCentral(rect, position, size);
+
+            Image image = button.GetComponent<Image>();
+            if (image == null)
+                image = Undo.AddComponent<Image>(button.gameObject);
+
+            Undo.RecordObject(image, "Atualizar cor do botao da Tela Inicial");
+            image.color = color;
+            button.targetGraphic = image;
+            button.navigation = new Navigation { mode = Navigation.Mode.Automatic };
+
+            ColorBlock colors = button.colors;
+            colors.normalColor = color;
+            colors.highlightedColor = Color.Lerp(color, AccentColor, 0.22f);
+            colors.selectedColor = colors.highlightedColor;
+            colors.pressedColor = Color.Lerp(color, Color.black, 0.25f);
+            colors.disabledColor = new Color(color.r, color.g, color.b, 0.45f);
+            colors.colorMultiplier = 1f;
+            button.colors = colors;
+        }
+
+        TMP_Text labelText = button.GetComponentInChildren<TMP_Text>(true);
+        if (labelText == null)
+        {
+            labelText = EditorUIFactory.CriarTexto(label, button.transform, font, label,
+                24f, Color.white, TextAlignmentOptions.Center, FontStyles.Bold,
+                Vector2.zero, Vector2.zero);
+            labelText.rectTransform.anchorMin = Vector2.zero;
+            labelText.rectTransform.anchorMax = Vector2.one;
+            labelText.rectTransform.offsetMin = new Vector2(12f, 0f);
+            labelText.rectTransform.offsetMax = new Vector2(-12f, 0f);
+        }
+        else
+        {
+            Undo.RecordObject(labelText, "Atualizar rotulo do botao");
+            labelText.text = label;
+            labelText.font = font;
+            labelText.textWrappingMode = TextWrappingModes.NoWrap;
+            EditorUtility.SetDirty(labelText);
+        }
+
+        EditorUtility.SetDirty(button);
+        return button;
+    }
+
+    private static void CriarConteudoControles(Transform parent, TMP_FontAsset font)
+    {
+        GarantirTexto(parent, "ControlsTitle", font, "CONTROLES", 42f,
+            AccentColor, TextAlignmentOptions.Center, FontStyles.Bold,
+            new Vector2(0f, 345f), new Vector2(900f, 58f));
+        GarantirTexto(parent, "ControlsSubtitle", font, "AÇÕES DO BIP", 17f,
+            Color.white, TextAlignmentOptions.Center, FontStyles.Normal,
+            new Vector2(0f, 295f), new Vector2(900f, 32f));
 
         string[,] rows =
         {
@@ -182,28 +445,42 @@ public static class MainMenuSetup
         };
 
         for (int i = 0; i < rows.GetLength(0); i++)
+            CriarLinhaDeControle(parent, font, rows[i, 0], rows[i, 1], 205f - i * 66f);
+
+        GarantirBotao(parent, "BackButton", "Voltar", font,
+            SecondaryButtonColor, new Vector2(0f, -350f), StandardButtonSize);
+    }
+
+    private static void GarantirEventSystem(Scene scene)
+    {
+        EventSystem eventSystem = null;
+        foreach (GameObject root in scene.GetRootGameObjects())
         {
-            float y = 205f - i * 66f;
-            CriarLinhaDeControle(controlsPanel.transform, font, rows[i, 0], rows[i, 1], y);
+            eventSystem = root.GetComponentInChildren<EventSystem>(true);
+            if (eventSystem != null)
+                break;
         }
 
-        Button backButton = EditorUIFactory.CriarBotao(controlsPanel.transform, "BackButton", "Voltar",
-            font, SecondaryButtonColor, AccentColor, new Vector2(0f, -350f), new Vector2(300f, 68f));
-        controlsPanel.SetActive(false);
+        if (eventSystem == null)
+        {
+            GameObject eventSystemObject = new GameObject("EventSystem");
+            Undo.RegisterCreatedObjectUndo(eventSystemObject, "Criar EventSystem da Tela Inicial");
+            eventSystem = Undo.AddComponent<EventSystem>(eventSystemObject);
+        }
 
-        MainMenuController controller = Undo.AddComponent<MainMenuController>(canvasObject);
-        Undo.RecordObject(controller, "Ligar controles da Tela Inicial");
-        controller.mainPanel = mainPanel;
-        controller.controlsPanel = controlsPanel;
-        controller.startButton = startButton;
-        controller.controlsButton = controlsButton;
-        controller.backButton = backButton;
-        controller.gameplaySceneName = "SampleScene";
-        EditorUtility.SetDirty(controller);
+        Undo.RecordObject(eventSystem, "Configurar EventSystem da Tela Inicial");
+        eventSystem.sendNavigationEvents = true;
 
-        CriarEventSystem();
-        EditorSceneManager.MarkSceneDirty(scene);
-        return controller;
+        if (eventSystem.GetComponent<InputSystemUIInputModule>() == null)
+        {
+            StandaloneInputModule legacyModule = eventSystem.GetComponent<StandaloneInputModule>();
+            if (legacyModule != null)
+                Undo.DestroyObjectImmediate(legacyModule);
+
+            Undo.AddComponent<InputSystemUIInputModule>(eventSystem.gameObject);
+        }
+
+        EditorUtility.SetDirty(eventSystem);
     }
 
     private static void GarantirCameraDeMenu(Scene scene)
@@ -293,18 +570,6 @@ public static class MainMenuSetup
         bindingText.rectTransform.offsetMin = new Vector2(8f, 0f);
         bindingText.rectTransform.offsetMax = new Vector2(-20f, 0f);
         bindingText.textWrappingMode = TextWrappingModes.NoWrap;
-    }
-
-    private static void CriarEventSystem()
-    {
-        GameObject eventSystemObject = new GameObject("EventSystem");
-        Undo.RegisterCreatedObjectUndo(eventSystemObject, "Criar EventSystem da Tela Inicial");
-
-        EventSystem eventSystem = Undo.AddComponent<EventSystem>(eventSystemObject);
-        Undo.RecordObject(eventSystem, "Configurar EventSystem da Tela Inicial");
-        eventSystem.sendNavigationEvents = true;
-
-        Undo.AddComponent<InputSystemUIInputModule>(eventSystemObject);
     }
 
     private static GameObject EncontrarRaiz(Scene scene, string name)

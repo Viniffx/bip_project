@@ -26,7 +26,7 @@ public class RoarState : BossState
 
     protected override void OnTick()
     {
-        if (time >= BossStateTuning.RoarDuration)
+        if (elapsedTime >= BossStateTuning.RoarDuration)
             Go(new ChaseState(boss));
     }
 

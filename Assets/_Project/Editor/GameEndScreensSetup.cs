@@ -19,6 +19,7 @@ public static class GameEndScreensSetup
     private static readonly Color AccentColor = new Color32(55, 211, 232, 255);
     private static readonly Color MainButtonColor = new Color32(16, 113, 132, 255);
     private static readonly Color SecondaryButtonColor = new Color32(21, 48, 69, 255);
+    private static readonly Vector2 StandardButtonSize = new Vector2(410f, 68f);
 
     [MenuItem("bip_project/Telas de Fim/Criar ou Atualizar")]
     private static void CriarOuAtualizar()
@@ -91,6 +92,9 @@ public static class GameEndScreensSetup
         controller.playerCombat = playerCombat;
         controller.playerCameraController = playerCamera;
         EditorUtility.SetDirty(controller);
+
+        if (!AtualizarInterface(canvasObject, controller))
+            return;
 
         GarantirEventSystem(scene);
         EditorSceneManager.MarkSceneDirty(scene);
@@ -227,14 +231,179 @@ public static class GameEndScreensSetup
         primaryButton = EditorUIFactory.CriarBotao(parent, primaryName, primaryLabel, font,
             MainButtonColor, AccentColor, new Vector2(0f, -72f), new Vector2(410f, 68f), 22f);
         secondaryButton = EditorUIFactory.CriarBotao(parent, secondaryName, secondaryLabel, font,
-            SecondaryButtonColor, AccentColor, new Vector2(0f, -158f), new Vector2(410f, 68f), 22f);
+            SecondaryButtonColor, AccentColor, new Vector2(0f, -158f), StandardButtonSize, 22f);
+    }
+
+    private static bool AtualizarInterface(
+        GameObject canvasObject,
+        GameEndScreenController controller)
+    {
+        TMP_FontAsset font = TMP_Settings.GetFontAsset();
+        if (font == null)
+        {
+            font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(
+                "Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset");
+        }
+
+        if (font == null)
+        {
+            EditorUtility.DisplayDialog(
+                "Telas de Fim",
+                "Não foi encontrada uma fonte TMP para as telas de fim.",
+                "OK");
+            return false;
+        }
+
+        GameObject gameOverPanel = EncontrarPainel(
+            canvasObject, controller.gameOverPanel, "GameOverPanel");
+        GameObject victoryPanel = EncontrarPainel(
+            canvasObject, controller.victoryPanel, "VictoryPanel");
+
+        if (gameOverPanel == null || victoryPanel == null)
+        {
+            EditorUtility.DisplayDialog(
+                "Telas de Fim",
+                "Não encontrei os painéis de Vitória e Derrota para atualizá-los.",
+                "OK");
+            return false;
+        }
+
+        AjustarPainel(gameOverPanel);
+        AjustarPainel(victoryPanel);
+
+        Button retryButton = EncontrarBotao(gameOverPanel, controller.retryButton, "GameOverRetryButton");
+        Button gameOverQuitButton = EncontrarBotao(
+            gameOverPanel, controller.gameOverQuitButton, "GameOverQuitButton");
+        Button playAgainButton = EncontrarBotao(
+            victoryPanel, controller.playAgainButton, "VictoryReplayButton");
+        Button victoryQuitButton = EncontrarBotao(
+            victoryPanel, controller.victoryQuitButton, "VictoryQuitButton");
+
+        if (retryButton == null || gameOverQuitButton == null ||
+            playAgainButton == null || victoryQuitButton == null)
+        {
+            EditorUtility.DisplayDialog(
+                "Telas de Fim",
+                "Não encontrei todos os botões atuais. Nenhum botão novo foi ligado.",
+                "OK");
+            return false;
+        }
+
+        Button gameOverReturnButton = GarantirBotaoDeRetorno(
+            gameOverPanel.transform, "GameOverReturnToMenuButton", font);
+        Button victoryReturnButton = GarantirBotaoDeRetorno(
+            victoryPanel.transform, "VictoryReturnToMenuButton", font);
+
+        ConfigurarBotao(retryButton, -72f);
+        ConfigurarBotao(gameOverReturnButton, -158f);
+        ConfigurarBotao(gameOverQuitButton, -244f);
+        ConfigurarBotao(playAgainButton, -72f);
+        ConfigurarBotao(victoryReturnButton, -158f);
+        ConfigurarBotao(victoryQuitButton, -244f);
+
+        Undo.RecordObject(controller, "Ligar botoes de retorno ao menu");
+        controller.gameOverPanel = gameOverPanel;
+        controller.victoryPanel = victoryPanel;
+        controller.retryButton = retryButton;
+        controller.gameOverReturnToMenuButton = gameOverReturnButton;
+        controller.gameOverQuitButton = gameOverQuitButton;
+        controller.playAgainButton = playAgainButton;
+        controller.victoryReturnToMenuButton = victoryReturnButton;
+        controller.victoryQuitButton = victoryQuitButton;
+        EditorUtility.SetDirty(controller);
+        return true;
+    }
+
+    private static GameObject EncontrarPainel(
+        GameObject canvasObject,
+        GameObject reference,
+        string objectName)
+    {
+        if (reference != null)
+            return reference;
+
+        Transform panel = canvasObject.transform.Find(objectName);
+        return panel != null ? panel.gameObject : null;
+    }
+
+    private static Button EncontrarBotao(GameObject panel, Button reference, string objectName)
+    {
+        if (reference != null)
+            return reference;
+
+        Transform button = panel.transform.Find(objectName);
+        return button != null ? button.GetComponent<Button>() : null;
+    }
+
+    private static void AjustarPainel(GameObject panel)
+    {
+        RectTransform rect = panel.GetComponent<RectTransform>();
+        if (rect == null)
+            return;
+
+        Undo.RecordObject(rect, "Ajustar painel de fim de jogo");
+        rect.localScale = Vector3.one;
+        EditorUIFactory.DefinirRectCentral(rect, Vector2.zero, new Vector2(760f, 600f));
+        EditorUtility.SetDirty(rect);
+    }
+
+    private static Button GarantirBotaoDeRetorno(
+        Transform parent,
+        string objectName,
+        TMP_FontAsset font)
+    {
+        Transform existing = parent.Find(objectName);
+        Button button = existing != null ? existing.GetComponent<Button>() : null;
+        if (button == null && existing == null)
+        {
+            button = EditorUIFactory.CriarBotao(
+                parent,
+                objectName,
+                "Voltar ao início",
+                font,
+                SecondaryButtonColor,
+                AccentColor,
+                new Vector2(0f, -158f),
+                StandardButtonSize,
+                22f);
+        }
+        else if (button == null)
+        {
+            button = Undo.AddComponent<Button>(existing.gameObject);
+        }
+
+        TMP_Text label = button.GetComponentInChildren<TMP_Text>(true);
+        if (label != null)
+        {
+            Undo.RecordObject(label, "Atualizar rotulo do botao de retorno");
+            label.text = "Voltar ao início";
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+            EditorUtility.SetDirty(label);
+        }
+
+        EditorUtility.SetDirty(button);
+        return button;
+    }
+
+    private static void ConfigurarBotao(Button button, float verticalPosition)
+    {
+        Undo.RecordObject(button, "Configurar botao da tela de fim");
+        Undo.RecordObject(button.transform, "Ajustar posicao do botao da tela de fim");
+        RectTransform rect = button.GetComponent<RectTransform>();
+        rect.localScale = Vector3.one;
+        EditorUIFactory.DefinirRectCentral(
+            rect,
+            new Vector2(0f, verticalPosition),
+            StandardButtonSize);
+        button.navigation = new Navigation { mode = Navigation.Mode.Automatic };
+        EditorUtility.SetDirty(button);
     }
 
     private static GameObject CriarPainel(Transform parent, string name)
     {
         GameObject panel = EditorUIFactory.CriarObjetoUI(name, parent, typeof(Image));
         RectTransform rect = panel.GetComponent<RectTransform>();
-        EditorUIFactory.DefinirRectCentral(rect, Vector2.zero, new Vector2(760f, 520f));
+        EditorUIFactory.DefinirRectCentral(rect, Vector2.zero, new Vector2(760f, 600f));
 
         Image image = panel.GetComponent<Image>();
         image.color = PanelColor;

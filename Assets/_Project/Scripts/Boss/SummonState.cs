@@ -55,7 +55,7 @@ public class SummonState : BossState
 
     protected override void OnTick()
     {
-        if (time >= BossStateTuning.SummonDuration)
+        if (elapsedTime >= BossStateTuning.SummonDuration)
             Go(new ChaseState(boss));
     }
 
