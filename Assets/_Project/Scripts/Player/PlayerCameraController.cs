@@ -59,13 +59,6 @@ public class PlayerCameraController : MonoBehaviour
 
     private void Update()
     {
-        if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
-        {
-            mouseLookEnabled = false;
-            LiberarCursor();
-            return;
-        }
-
         if (Mouse.current != null &&
             Cursor.lockState != CursorLockMode.Locked &&
             Mouse.current.leftButton.wasPressedThisFrame)

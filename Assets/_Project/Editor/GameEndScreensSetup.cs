@@ -234,7 +234,7 @@ public static class GameEndScreensSetup
             SecondaryButtonColor, AccentColor, new Vector2(0f, -158f), StandardButtonSize, 22f);
     }
 
-    private static bool AtualizarInterface(
+    internal static bool AtualizarInterface(
         GameObject canvasObject,
         GameEndScreenController controller)
     {
@@ -359,7 +359,7 @@ public static class GameEndScreensSetup
             button = EditorUIFactory.CriarBotao(
                 parent,
                 objectName,
-                "Voltar ao início",
+                "Menu inicial",
                 font,
                 SecondaryButtonColor,
                 AccentColor,
@@ -376,7 +376,7 @@ public static class GameEndScreensSetup
         if (label != null)
         {
             Undo.RecordObject(label, "Atualizar rotulo do botao de retorno");
-            label.text = "Voltar ao início";
+            label.text = "Menu inicial";
             label.textWrappingMode = TextWrappingModes.NoWrap;
             EditorUtility.SetDirty(label);
         }

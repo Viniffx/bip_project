@@ -13,6 +13,7 @@ public static class MainMenuSetup
 {
     private const string MenuScenePath = "Assets/Scenes/MainMenu.unity";
     private const string GameplayScenePath = "Assets/Scenes/SampleScene.unity";
+    private const string CreditsDataPath = "Assets/_Project/Data/Credits.asset";
     private const string MenuCanvasName = "MainMenuCanvas";
 
     private static readonly Color BackgroundColor = new Color32(7, 17, 29, 255);
@@ -47,6 +48,10 @@ public static class MainMenuSetup
         if (!CenasAbertasEstaoSalvas())
             return;
 
+        CreditsData creditsData = GarantirCreditsDataAsset();
+        if (creditsData == null)
+            return;
+
         Scene menuScene = ArquivoDeAssetExiste(MenuScenePath)
             ? EditorSceneManager.OpenScene(MenuScenePath, OpenSceneMode.Single)
             : EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -78,7 +83,7 @@ public static class MainMenuSetup
             return;
         }
 
-        if (!AtualizarInterface(menuScene, canvasObject, controller))
+        if (!AtualizarInterface(menuScene, canvasObject, controller, creditsData))
             return;
 
         GarantirCameraDeMenu(menuScene);
@@ -123,6 +128,80 @@ public static class MainMenuSetup
         return true;
     }
 
+    private static CreditsData GarantirCreditsDataAsset()
+    {
+        CreditsData creditsData = AssetDatabase.LoadAssetAtPath<CreditsData>(CreditsDataPath);
+        if (creditsData == null)
+        {
+            if (AssetDatabase.LoadMainAssetAtPath(CreditsDataPath) != null)
+            {
+                EditorUtility.DisplayDialog(
+                    "Creditos",
+                    $"Já existe um asset incompatível no caminho {CreditsDataPath}.",
+                    "OK");
+                return null;
+            }
+
+            if (!AssetDatabase.IsValidFolder("Assets/_Project/Data"))
+                AssetDatabase.CreateFolder("Assets/_Project", "Data");
+
+            creditsData = ScriptableObject.CreateInstance<CreditsData>();
+            creditsData.sections = CriarSecoesDeCreditosPadrao();
+            AssetDatabase.CreateAsset(creditsData, CreditsDataPath);
+            AssetDatabase.SaveAssets();
+            return creditsData;
+        }
+
+        if (creditsData.sections == null)
+            creditsData.sections = new List<CreditsData.Section>();
+
+        if (creditsData.sections.Count == 0)
+        {
+            creditsData.sections = CriarSecoesDeCreditosPadrao();
+            EditorUtility.SetDirty(creditsData);
+            AssetDatabase.SaveAssets();
+        }
+
+        return creditsData;
+    }
+
+    private static List<CreditsData.Section> CriarSecoesDeCreditosPadrao()
+    {
+        return new List<CreditsData.Section>
+        {
+            new CreditsData.Section
+            {
+                title = "Direção e game design",
+                lines = new List<string> { "Eduardo Seiji" }
+            },
+            new CreditsData.Section
+            {
+                title = "Desenvolvido por",
+                lines = new List<string> { "Vinicius Ribeiro" }
+            },
+            new CreditsData.Section
+            {
+                title = "Curso",
+                lines = new List<string> { "IA no Desenvolvimento de Jogos Digitais" }
+            },
+            new CreditsData.Section
+            {
+                title = "Arte e personagens",
+                lines = new List<string> { "Eduardo Seiji" }
+            },
+            new CreditsData.Section
+            {
+                title = "Ferramentas",
+                lines = new List<string> { "Unity 6, VS Code, Claude, Gemini e ChatGPT" }
+            },
+            new CreditsData.Section
+            {
+                title = "Agradecimentos",
+                lines = new List<string> { "Matheus Lima e Nicoly Santos" }
+            }
+        };
+    }
+
     private static MainMenuController CriarInterface(Scene scene, out GameObject canvasObject)
     {
         Undo.IncrementCurrentGroup();
@@ -158,7 +237,8 @@ public static class MainMenuSetup
     private static bool AtualizarInterface(
         Scene scene,
         GameObject canvasObject,
-        MainMenuController controller)
+        MainMenuController controller,
+        CreditsData creditsData)
     {
         TMP_FontAsset font = TMP_Settings.GetFontAsset();
         if (font == null)
@@ -231,18 +311,35 @@ public static class MainMenuSetup
             canvasObject,
             controller.creditsPanel,
             "CreditsPanel",
-            new Vector2(760f, 530f));
-        AjustarPainel(creditsPanel, new Vector2(760f, 530f));
+            new Vector2(760f, 600f));
+        AjustarPainel(creditsPanel, new Vector2(760f, 600f));
         GarantirTexto(creditsPanel.transform, "CreditsTitle", font, "CRÉDITOS", 42f,
             AccentColor, TextAlignmentOptions.Center, FontStyles.Bold,
-            new Vector2(0f, 155f), new Vector2(680f, 62f));
-        GarantirTexto(creditsPanel.transform, "CreditsContent", font,
-            "BIP: A Última Centelha\nbeta 0.9", 24f, Color.white,
-            TextAlignmentOptions.Center, FontStyles.Normal,
-            new Vector2(0f, 30f), new Vector2(640f, 120f));
+            new Vector2(0f, 225f), new Vector2(680f, 62f));
+
+        Transform legacyCreditsText = creditsPanel.transform.Find("CreditsContent");
+        if (legacyCreditsText != null && legacyCreditsText.gameObject.activeSelf)
+        {
+            Undo.RecordObject(legacyCreditsText.gameObject, "Ocultar texto antigo de creditos");
+            legacyCreditsText.gameObject.SetActive(false);
+        }
+
+        TextMeshProUGUI creditsText;
+        ScrollRect creditsScrollRect = GarantirCreditsScrollView(
+            creditsPanel.transform, font, out creditsText);
         Button closeCreditsButton = GarantirBotao(creditsPanel.transform,
             "CloseCreditsButton", "Voltar", font, SecondaryButtonColor,
-            new Vector2(0f, -160f), StandardButtonSize);
+            new Vector2(0f, -220f), StandardButtonSize);
+
+        CreditsPanel creditsPanelController = creditsPanel.GetComponent<CreditsPanel>();
+        if (creditsPanelController == null)
+            creditsPanelController = Undo.AddComponent<CreditsPanel>(creditsPanel);
+        Undo.RecordObject(creditsPanelController, "Ligar dados do painel de creditos");
+        creditsPanelController.creditsData = creditsData;
+        creditsPanelController.menuController = controller;
+        creditsPanelController.creditsText = creditsText;
+        creditsPanelController.scrollRect = creditsScrollRect;
+        EditorUtility.SetDirty(creditsPanelController);
 
         Undo.RecordObject(mainPanel, "Mostrar menu principal");
         Undo.RecordObject(controlsPanel, "Ocultar painel de controles");
@@ -267,6 +364,123 @@ public static class MainMenuSetup
         GarantirEventSystem(scene);
         EditorSceneManager.MarkSceneDirty(scene);
         return true;
+    }
+
+    private static ScrollRect GarantirCreditsScrollView(
+        Transform creditsPanel,
+        TMP_FontAsset font,
+        out TextMeshProUGUI creditsText)
+    {
+        Transform scrollViewTransform = creditsPanel.Find("CreditsScrollView");
+        GameObject scrollViewObject = scrollViewTransform != null
+            ? scrollViewTransform.gameObject
+            : EditorUIFactory.CriarObjetoUI(
+                "CreditsScrollView", creditsPanel, typeof(Image), typeof(ScrollRect));
+
+        Image scrollBackground = scrollViewObject.GetComponent<Image>();
+        if (scrollBackground == null)
+            scrollBackground = Undo.AddComponent<Image>(scrollViewObject);
+        Undo.RecordObject(scrollBackground, "Configurar fundo da rolagem de creditos");
+        scrollBackground.color = RowColor;
+        scrollBackground.raycastTarget = true;
+
+        RectTransform scrollViewRect = scrollViewObject.GetComponent<RectTransform>();
+        Undo.RecordObject(scrollViewRect, "Posicionar rolagem de creditos");
+        scrollViewRect.localScale = Vector3.one;
+        EditorUIFactory.DefinirRectCentral(
+            scrollViewRect,
+            new Vector2(0f, -5f),
+            new Vector2(640f, 280f));
+
+        ScrollRect scrollRect = scrollViewObject.GetComponent<ScrollRect>();
+        if (scrollRect == null)
+            scrollRect = Undo.AddComponent<ScrollRect>(scrollViewObject);
+
+        Transform viewportTransform = scrollViewObject.transform.Find("Viewport");
+        GameObject viewportObject = viewportTransform != null
+            ? viewportTransform.gameObject
+            : EditorUIFactory.CriarObjetoUI(
+                "Viewport", scrollViewObject.transform, typeof(Image), typeof(RectMask2D));
+
+        Image viewportImage = viewportObject.GetComponent<Image>();
+        if (viewportImage == null)
+            viewportImage = Undo.AddComponent<Image>(viewportObject);
+        Undo.RecordObject(viewportImage, "Configurar area visivel dos creditos");
+        viewportImage.color = new Color(1f, 1f, 1f, 0f);
+        viewportImage.raycastTarget = true;
+
+        RectMask2D mask = viewportObject.GetComponent<RectMask2D>();
+        if (mask == null)
+            mask = Undo.AddComponent<RectMask2D>(viewportObject);
+
+        RectTransform viewportRect = viewportObject.GetComponent<RectTransform>();
+        Undo.RecordObject(viewportRect, "Ajustar area visivel dos creditos");
+        viewportRect.localScale = Vector3.one;
+        viewportRect.anchorMin = Vector2.zero;
+        viewportRect.anchorMax = Vector2.one;
+        viewportRect.offsetMin = Vector2.zero;
+        viewportRect.offsetMax = Vector2.zero;
+
+        Transform contentTransform = viewportObject.transform.Find("CreditsScrollContent");
+        GameObject contentObject = contentTransform != null
+            ? contentTransform.gameObject
+            : EditorUIFactory.CriarObjetoUI(
+                "CreditsScrollContent",
+                viewportObject.transform,
+                typeof(CanvasRenderer),
+                typeof(TextMeshProUGUI),
+                typeof(ContentSizeFitter));
+
+        creditsText = contentObject.GetComponent<TextMeshProUGUI>();
+        if (creditsText == null)
+        {
+            if (contentObject.GetComponent<CanvasRenderer>() == null)
+                Undo.AddComponent<CanvasRenderer>(contentObject);
+            creditsText = Undo.AddComponent<TextMeshProUGUI>(contentObject);
+        }
+
+        ContentSizeFitter sizeFitter = contentObject.GetComponent<ContentSizeFitter>();
+        if (sizeFitter == null)
+            sizeFitter = Undo.AddComponent<ContentSizeFitter>(contentObject);
+        Undo.RecordObject(sizeFitter, "Ajustar altura do texto de creditos");
+        sizeFitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
+        sizeFitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+        RectTransform contentRect = contentObject.GetComponent<RectTransform>();
+        Undo.RecordObject(contentRect, "Ajustar conteudo rolavel de creditos");
+        contentRect.localScale = Vector3.one;
+        contentRect.anchorMin = new Vector2(0f, 1f);
+        contentRect.anchorMax = new Vector2(1f, 1f);
+        contentRect.pivot = new Vector2(0.5f, 1f);
+        contentRect.anchoredPosition = Vector2.zero;
+        contentRect.sizeDelta = Vector2.zero;
+
+        Undo.RecordObject(creditsText, "Configurar tipografia dos creditos");
+        creditsText.font = font;
+        creditsText.fontSize = 22f;
+        creditsText.color = Color.white;
+        creditsText.alignment = TextAlignmentOptions.TopLeft;
+        creditsText.fontStyle = FontStyles.Normal;
+        creditsText.textWrappingMode = TextWrappingModes.Normal;
+        creditsText.margin = new Vector4(20f, 16f, 20f, 16f);
+        creditsText.raycastTarget = false;
+
+        Undo.RecordObject(scrollRect, "Configurar rolagem de creditos");
+        scrollRect.viewport = viewportRect;
+        scrollRect.content = contentRect;
+        scrollRect.horizontal = false;
+        scrollRect.vertical = true;
+        scrollRect.movementType = ScrollRect.MovementType.Clamped;
+        scrollRect.inertia = false;
+        scrollRect.scrollSensitivity = 24f;
+
+        EditorUtility.SetDirty(scrollBackground);
+        EditorUtility.SetDirty(viewportImage);
+        EditorUtility.SetDirty(mask);
+        EditorUtility.SetDirty(sizeFitter);
+        EditorUtility.SetDirty(creditsText);
+        EditorUtility.SetDirty(scrollRect);
+        return scrollRect;
     }
 
     private static GameObject EncontrarPainel(
